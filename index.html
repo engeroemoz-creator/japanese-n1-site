@@ -1,0 +1,2279 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+
+  <!-- iOS Safari PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="日文雙人30分" />
+  <meta name="theme-color" content="#FAF8F5" />
+
+  <title>日文雙人30分｜7天加速五十音＆片假名特訓</title>
+
+  <!-- Google Fonts: Noto Sans JP & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            washi: '#FAF8F5',
+            indigoJp: '#2B3A67',
+            vermilion: '#D9534F',
+            sage: '#4A7C59',
+            ochre: '#C88A3B',
+            ink: '#1F242D',
+            muted: '#6B7280',
+            cardBorder: '#ECE7DF'
+          },
+          fontFamily: {
+            sans: ['"Noto Sans TC"', '"Hiragino Sans"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+            jp: ['"Noto Sans JP"', '"Hiragino Sans"', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    :root {
+      --sat: env(safe-area-inset-top, 0px);
+      --sab: env(safe-area-inset-bottom, 0px);
+    }
+
+    html, body {
+      background-color: #FAF8F5;
+      color: #1F242D;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .pt-safe {
+      padding-top: max(0.75rem, var(--sat));
+    }
+
+    .pb-safe-nav {
+      padding-bottom: calc(5.5rem + var(--sab));
+    }
+
+    .pb-safe-bar {
+      padding-bottom: max(0.5rem, var(--sab));
+    }
+
+    /* Subtle Washi Dot Texture */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image: radial-gradient(rgba(43, 58, 103, 0.035) 1px, transparent 0);
+      background-size: 20px 20px;
+      z-index: -1;
+    }
+
+    /* Hide scrollbars for horizontal pills */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* Audio Playing Wave Pulse Feedback */
+    @keyframes soundWavePulse {
+      0% {
+        box-shadow: 0 0 0 0 rgba(217, 83, 79, 0.55);
+        transform: scale(0.96);
+      }
+      50% {
+        box-shadow: 0 0 0 10px rgba(217, 83, 79, 0);
+        transform: scale(1.03);
+      }
+      100% {
+        box-shadow: 0 0 0 0 rgba(217, 83, 79, 0);
+        transform: scale(1);
+      }
+    }
+
+    .speaking-pulse {
+      animation: soundWavePulse 0.65s ease-out !important;
+      border-color: #D9534F !important;
+      background-color: rgba(217, 83, 79, 0.08) !important;
+    }
+
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .animate-fade-in {
+      animation: fadeSlideUp 0.22s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-indigoJp/15 selection:text-indigoJp">
+
+  <!-- Shared HTML5 Audio Element for Cached AI TTS -->
+  <audio id="tts-audio" referrerpolicy="no-referrer" preload="none"></audio>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+    <div class="bg-indigoJp text-white text-xs sm:text-sm font-medium px-4 py-2.5 rounded-full shadow-lg flex items-center gap-2 whitespace-nowrap">
+      <span id="toast-icon">✨</span>
+      <span id="toast-msg">提示訊息</span>
+    </div>
+  </div>
+
+  <!-- ==================== STICKY TOP HEADER ==================== -->
+  <header class="sticky top-0 z-30 bg-washi/95 backdrop-blur-md border-b border-cardBorder pt-safe">
+    <div class="max-w-md mx-auto px-4 pt-2 pb-2.5 space-y-2.5">
+      <!-- Row 1: Title + Timer/Check-in Trigger -->
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5">
+            <span class="w-2.5 h-2.5 rounded-full bg-vermilion shrink-0"></span>
+            <h1 class="text-base font-bold tracking-tight text-indigoJp truncate">日文雙人 30 分｜7天加速</h1>
+          </div>
+          <p class="text-[11px] text-muted truncate">全92音・片假名特訓・雙人PK</p>
+        </div>
+
+        <button onclick="openTimerModal()" class="flex items-center gap-1.5 bg-white border border-cardBorder px-3 py-1.5 rounded-full shadow-sm active:scale-95 transition-transform shrink-0">
+          <span id="header-timer-dot" class="w-2 h-2 rounded-full bg-sage"></span>
+          <span id="header-timer-text" class="font-jp text-xs font-bold text-indigoJp tabular-nums">30:00</span>
+          <span id="header-streak-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-sage/10 text-sage">0天</span>
+        </button>
+      </div>
+
+      <!-- Row 2: Compact Audio Control & Test Bar -->
+      <div class="bg-white rounded-2xl border border-cardBorder p-2 shadow-sm space-y-1.5">
+        <div class="flex items-center justify-between gap-1.5">
+          <!-- Test Audio Button -->
+          <button id="test-audio-btn" onclick="testAudio(this)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-vermilion text-white text-xs font-bold shadow-sm active:scale-95 transition-all shrink-0">
+            <span>🔊</span>
+            <span>測試發音</span>
+          </button>
+
+          <!-- Current Voice Badge & Settings Trigger -->
+          <button onclick="openVoiceModal()" class="flex-1 min-w-0 flex items-center justify-between gap-1.5 px-3 py-1.5 rounded-xl bg-washi border border-cardBorder text-xs font-bold text-indigoJp active:scale-95 transition-all">
+            <span id="header-voice-label" class="truncate">⚡ 極速秒播・0延遲</span>
+            <span class="text-[11px] text-vermilion shrink-0">⚙️ 切換</span>
+          </button>
+        </div>
+
+        <!-- Live Audio Status & Help Trigger -->
+        <div class="flex items-center justify-between px-1 pt-0.5">
+          <span id="audio-status-text" class="text-[11px] font-medium text-muted truncate">點擊任一假名即可 0 延遲發音</span>
+          <button onclick="openVoiceModal()" class="text-[11px] font-bold text-indigoJp underline underline-offset-2 shrink-0 ml-2">
+            iPhone真人聲教學
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 3: Day 1 ~ Day 7 Horizontal Selector (Shown on Course Tab) -->
+      <div id="day-selector-bar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="max-w-md mx-auto px-4 pt-3 pb-safe-nav min-h-screen">
+
+    <!-- ==================== TAB 1: 7天課程 ==================== -->
+    <section id="tab-course" class="tab-section space-y-4 animate-fade-in">
+      <!-- Day Summary & Yesterday 5-Min Quick Test -->
+      <div id="day-header-card" class="bg-white rounded-2xl p-4 border border-cardBorder shadow-sm space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+
+      <!-- Day Main Body (Kana Grid / Special Sounds / N5 Grammar) -->
+      <div id="day-content-area" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 片假名特訓 ==================== -->
+    <section id="tab-katakana" class="tab-section hidden space-y-4 animate-fade-in">
+      <!-- Sub-mode Pills -->
+      <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-cardBorder shadow-sm">
+        <button onclick="switchKataSub('twins')" id="ksub-twins" class="ksub-btn py-2 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm">
+          撞臉6組攻略
+        </button>
+        <button onclick="switchKataSub('hell')" id="ksub-hell" class="ksub-btn py-2 rounded-xl text-xs font-bold text-muted">
+          撞臉地獄測驗
+        </button>
+        <button onclick="switchKataSub('loanwords')" id="ksub-loanwords" class="ksub-btn py-2 rounded-xl text-xs font-bold text-muted">
+          外來語30字
+        </button>
+      </div>
+
+      <div id="katakana-stage" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: 雙人 PK ==================== -->
+    <section id="tab-pk" class="tab-section hidden space-y-4 animate-fade-in">
+      <div class="grid grid-cols-2 gap-1.5 bg-white p-1.5 rounded-2xl border border-cardBorder shadow-sm">
+        <button onclick="switchPkMode('buzzer')" id="pkmode-buzzer" class="pkmode-btn py-2.5 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm">
+          🎤 口頭搶答計分
+        </button>
+        <button onclick="switchPkMode('turns')" id="pkmode-turns" class="pkmode-btn py-2.5 rounded-xl text-xs font-bold text-muted">
+          ⚔️ 輪流四選一
+        </button>
+      </div>
+
+      <div id="pk-stage" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: 全表與不熟字 ==================== -->
+    <section id="tab-chart" class="tab-section hidden space-y-4 animate-fade-in">
+      <div class="grid grid-cols-3 gap-1.5 bg-white p-1.5 rounded-2xl border border-cardBorder shadow-sm">
+        <button onclick="switchChartSub('hira')" id="csub-hira" class="csub-btn py-2 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm">
+          平假名(46)
+        </button>
+        <button onclick="switchChartSub('kata')" id="csub-kata" class="csub-btn py-2 rounded-xl text-xs font-bold text-muted">
+          片假名(46)
+        </button>
+        <button onclick="switchChartSub('weak')" id="csub-weak" class="csub-btn py-2 rounded-xl text-xs font-bold text-muted">
+          不熟字(<span id="weak-count-tab">0</span>)
+        </button>
+      </div>
+
+      <div id="chart-stage" class="space-y-3">
+        <!-- Rendered by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: 昨日 5 分鐘快測 ==================== -->
+  <div id="quick-test-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-washi w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-cardBorder shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-vermilion/10 text-vermilion">昨日 5 分鐘盲測</span>
+          <h3 id="qt-title" class="text-base font-bold text-indigoJp mt-1">快測進度</h3>
+        </div>
+        <button onclick="closeQuickTest()" class="w-8 h-8 rounded-full bg-white border border-cardBorder flex items-center justify-center text-muted font-bold">✕</button>
+      </div>
+      <div id="qt-body">
+        <!-- Rendered by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 30分鐘計時器與打卡 ==================== -->
+  <div id="timer-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-washi w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-cardBorder shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-indigoJp">⏱️ 每日 30 分鐘計時＆打卡</h3>
+        <button onclick="closeTimerModal()" class="w-8 h-8 rounded-full bg-white border border-cardBorder flex items-center justify-center text-muted font-bold">✕</button>
+      </div>
+
+      <!-- Timer Card -->
+      <div class="bg-white rounded-2xl p-5 border border-cardBorder text-center space-y-4">
+        <div id="modal-timer-display" class="font-jp text-5xl font-black text-indigoJp tabular-nums tracking-wider">30:00</div>
+        <div class="flex items-center justify-center gap-2">
+          <button onclick="setTimerPreset(5)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-washi border border-cardBorder text-muted">5分快測</button>
+          <button onclick="setTimerPreset(10)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-washi border border-cardBorder text-muted">10分PK</button>
+          <button onclick="setTimerPreset(30)" class="px-3 py-1.5 rounded-full text-xs font-bold bg-indigoJp/10 border border-indigoJp/30 text-indigoJp">30分完整</button>
+        </div>
+        <div class="flex gap-2">
+          <button id="modal-timer-start" onclick="toggleTimer()" class="flex-1 py-3 rounded-xl bg-indigoJp text-white font-bold text-sm active:scale-95 transition-transform">開始計時</button>
+          <button onclick="resetTimer()" class="px-4 py-3 rounded-xl bg-washi border border-cardBorder text-indigoJp font-bold text-sm">重設</button>
+        </div>
+      </div>
+
+      <!-- Check-in Card -->
+      <div class="bg-white rounded-2xl p-4 border border-cardBorder space-y-3">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm font-bold text-indigoJp">雙人學習打卡</p>
+            <p id="modal-checkin-status" class="text-xs text-muted">今天還沒打卡喔！</p>
+          </div>
+          <div class="text-right">
+            <span id="modal-streak-num" class="text-2xl font-black text-sage">0</span>
+            <span class="text-xs font-bold text-sage">天</span>
+          </div>
+        </div>
+        <button id="modal-checkin-btn" onclick="handleCheckIn()" class="w-full py-3 rounded-xl bg-sage text-white font-bold text-sm active:scale-95 transition-transform">
+          🎉 完成今日 30 分鐘打卡
+        </button>
+      </div>
+
+      <!-- iPhone PWA Tip -->
+      <div class="bg-white rounded-2xl p-3.5 border border-cardBorder text-xs text-muted space-y-1">
+        <p class="font-bold text-indigoJp">📱 加到 iPhone 主畫面變成專屬 App：</p>
+        <p>用 Safari 開啟 → 點底部「分享」↑ → 選「加入主畫面」→ 右上角「新增」。</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 聲音設定與 iPhone 真人聲教學 ==================== -->
+  <div id="voice-modal" class="fixed inset-0 z-50 hidden bg-ink/50 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-washi w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 border-t sm:border border-cardBorder shadow-2xl max-h-[90vh] overflow-y-auto space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-sage/10 text-sage">極速語音系統</span>
+          <h3 class="text-base font-bold text-indigoJp mt-1">⚙️ 老師聲音與速度設定</h3>
+        </div>
+        <button onclick="closeVoiceModal()" class="w-8 h-8 rounded-full bg-white border border-cardBorder flex items-center justify-center text-muted font-bold">✕</button>
+      </div>
+
+      <!-- 1. Voice Engine Mode -->
+      <div class="bg-white rounded-2xl p-4 border border-cardBorder space-y-2.5">
+        <p class="text-xs font-bold text-indigoJp">1. 選擇發音速度模式</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="vmode-system" onclick="setAudioMode('system')" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>⚡ 極速秒播 (推薦)</div>
+            <div class="text-[10px] font-normal opacity-80 mt-0.5">0 延遲・iPhone 高音質</div>
+          </button>
+          <button id="vmode-gemini" onclick="setAudioMode('gemini')" class="py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>🎙️ AI 聲優＋快取</div>
+            <div class="text-[10px] font-normal opacity-80 mt-0.5">可預載・聽過即永久秒播</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Teacher Persona -->
+      <div class="bg-white rounded-2xl p-4 border border-cardBorder space-y-2.5">
+        <p class="text-xs font-bold text-indigoJp">2. 選擇老師聲音風格</p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="vpersona-Aoede" onclick="setVoicePersona('Aoede')" class="vpersona-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>👩🏻 溫柔日本女老師</div>
+            <div class="text-[10px] font-normal opacity-75 mt-0.5">自然輕柔・不死板</div>
+          </button>
+          <button id="vpersona-Kore" onclick="setVoicePersona('Kore')" class="vpersona-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>👩🏻‍🏫 清晰日本女老師</div>
+            <div class="text-[10px] font-normal opacity-75 mt-0.5">咬字俐落・適合跟讀</div>
+          </button>
+          <button id="vpersona-Puck" onclick="setVoicePersona('Puck')" class="vpersona-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>👨🏻 親切日本男老師</div>
+            <div class="text-[10px] font-normal opacity-75 mt-0.5">陽光自然・日常對話感</div>
+          </button>
+          <button id="vpersona-Charon" onclick="setVoicePersona('Charon')" class="vpersona-btn py-2.5 px-3 rounded-xl border text-xs font-bold transition-all text-left">
+            <div>👨🏻‍🏫 沉穩日本男老師</div>
+            <div class="text-[10px] font-normal opacity-75 mt-0.5">低沉專業・新聞播報感</div>
+          </button>
+        </div>
+      </div>
+
+      <!-- 3. Speech Speed -->
+      <div class="bg-white rounded-2xl p-4 border border-cardBorder space-y-2.5">
+        <p class="text-xs font-bold text-indigoJp">3. 語速調整</p>
+        <div class="grid grid-cols-3 gap-2">
+          <button id="vspeed-0.75" onclick="setVoiceSpeed(0.75)" class="vspeed-btn py-2 rounded-xl border text-xs font-bold transition-all">0.75x 慢速清晰</button>
+          <button id="vspeed-0.9" onclick="setVoiceSpeed(0.9)" class="vspeed-btn py-2 rounded-xl border text-xs font-bold transition-all">0.9x 自然</button>
+          <button id="vspeed-1.05" onclick="setVoiceSpeed(1.05)" class="vspeed-btn py-2 rounded-xl border text-xs font-bold transition-all">1.05x 正常母語語速</button>
+        </div>
+      </div>
+
+      <!-- 4. One-Click Audition & Preload -->
+      <div class="space-y-2">
+        <button onclick="auditionVoice(this)" class="w-full py-3.5 px-4 rounded-2xl bg-vermilion text-white font-bold text-sm shadow-sm active:scale-95 transition-all flex items-center justify-center gap-2">
+          <span>🔊</span>
+          <span>一鍵試聽（こんにちは、コーヒーをください）</span>
+        </button>
+
+        <button id="modal-preload-btn" onclick="preloadCurrentDayAudio()" class="w-full py-2.5 px-4 rounded-xl bg-indigoJp/10 text-indigoJp border border-indigoJp/20 font-bold text-xs active:scale-95 transition-all flex items-center justify-center gap-1.5">
+          <span>⚡</span>
+          <span>預先下載 Day <span id="modal-preload-day">1</span> 的 AI 語音（載完即 0 延遲）</span>
+        </button>
+      </div>
+
+      <!-- 5. iPhone Enhanced Japanese Voice 3-Step Guide -->
+      <div class="bg-white rounded-2xl p-4 border border-indigoJp/20 space-y-2 text-xs text-ink/85">
+        <p class="font-bold text-indigoJp">📱 iPhone 開啟「0 延遲＋真人感」3 步驟（最推薦！）</p>
+        <p class="text-[11px] text-muted">設定完後，使用「⚡ 極速秒播」就會自動套用 Apple 高音質真人聲，完全不用等網路：</p>
+        <ol class="list-decimal pl-4 space-y-1 text-[11px] leading-relaxed">
+          <li>打開 iPhone <strong>「設定」→「輔助使用」→「語音內容」→「聲音」</strong>。</li>
+          <li>點選<strong>「日文」</strong>，找到 <strong>「Kyoko（進階）」</strong>（女聲）或 <strong>「O-ren（進階）」</strong>／<strong>「Otoya（進階）」</strong>（男聲），點旁邊的雲朵免費下載。</li>
+          <li>下載完成後重新整理本網頁，並確認手機側邊<strong>實體靜音鍵沒有露出橘色</strong>即可！</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== BOTTOM NAVIGATION BAR ==================== -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-lg border-t border-cardBorder pb-safe-bar">
+    <div class="max-w-md mx-auto grid grid-cols-4 h-16">
+      <button onclick="switchTab('course')" id="nav-course" class="nav-btn flex flex-col items-center justify-center gap-1 text-indigoJp">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[11px] font-bold">7天課程</span>
+      </button>
+
+      <button onclick="switchTab('katakana')" id="nav-katakana" class="nav-btn flex flex-col items-center justify-center gap-1 text-muted">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/></svg>
+        <span class="text-[11px] font-medium">片假名特訓</span>
+      </button>
+
+      <button onclick="switchTab('pk')" id="nav-pk" class="nav-btn flex flex-col items-center justify-center gap-1 text-muted">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        <span class="text-[11px] font-medium">雙人PK</span>
+      </button>
+
+      <button onclick="switchTab('chart')" id="nav-chart" class="nav-btn flex flex-col items-center justify-center gap-1 text-muted">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/></svg>
+        <span class="text-[11px] font-medium">全表/不熟</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- ==================== JAVASCRIPT ==================== -->
+  <script>
+    // =========================================================================
+    // 1. COMPLETE 92 KANA DATASET (46 Hiragana + 46 Katakana)
+    // =========================================================================
+    const HIRAGANA = [
+      // Day 1: あ～な行 (25)
+      { c: 'あ', r: 'a', row: 'あ', day: 1, tip: '像女孩跳舞大叫「啊～」' },
+      { c: 'い', r: 'i', row: 'あ', day: 1, tip: '像中文「以」去掉中間兩點' },
+      { c: 'う', r: 'u', row: 'あ', day: 1, tip: '嘴唇放鬆不嘟圓，像人彎腰「嗚嗚」哭' },
+      { c: 'え', r: 'e', row: 'あ', day: 1, tip: '像中文草書「元」，發音像欸' },
+      { c: 'お', r: 'o', row: 'あ', day: 1, tip: '像高爾夫球揮桿進洞「喔！」' },
+      { c: 'か', r: 'ka', row: 'か', day: 1, tip: '中文「力」多加一點，發音咖' },
+      { c: 'き', r: 'ki', row: 'か', day: 1, tip: '像一把鑰匙 (Key)' },
+      { c: 'く', r: 'ku', row: 'か', day: 1, tip: '像小鳥嘴巴「＜」咕咕叫' },
+      { c: 'け', r: 'ke', row: 'か', day: 1, tip: '像「計」的左半邊簡化' },
+      { c: 'こ', r: 'ko', row: 'か', day: 1, tip: '上下兩條線，像硬幣 (Coin) 邊緣' },
+      { c: 'さ', r: 'sa', row: 'さ', day: 1, tip: '像「き」下面少一橫，發音撒' },
+      { c: 'し', r: 'shi', row: 'さ', day: 1, tip: '像吸管或釣魚鉤，發音「西」' },
+      { c: 'す', r: 'su', row: 'さ', day: 1, tip: '像藤蔓打了一個圈，嘴唇不嘟圓' },
+      { c: 'せ', r: 'se', row: 'さ', day: 1, tip: '像中文「世」少一筆' },
+      { c: 'そ', r: 'so', row: 'さ', day: 1, tip: '像 Z 下面連著 C' },
+      { c: 'た', r: 'ta', row: 'た', day: 1, tip: '像英文 ta 寫在一起' },
+      { c: 'ち', r: 'chi', row: 'た', day: 1, tip: '像數字 5，發音「七」(打 ti/chi)' },
+      { c: 'つ', r: 'tsu', row: 'た', day: 1, tip: '像海浪捲起來，發音「次」(打 tu/tsu)' },
+      { c: 'て', r: 'te', row: 'た', day: 1, tip: '像中文「天」的草書' },
+      { c: 'と', r: 'to', row: 'た', day: 1, tip: '像腳趾 (Toe) 踢到東西' },
+      { c: 'な', r: 'na', row: 'な', day: 1, tip: '像「奈」的簡化，發音那' },
+      { c: 'に', r: 'ni', row: 'な', day: 1, tip: '像中文「仁」，發音你' },
+      { c: 'ぬ', r: 'nu', row: 'な', day: 1, tip: '像「奴」的草書，尾巴有打結' },
+      { c: 'ね', r: 'ne', row: 'な', day: 1, tip: '像貓咪 (Neko) 尾巴捲起來' },
+      { c: 'の', r: 'no', row: 'な', day: 1, tip: '像禁止符號 (No) 的圓圈，最常見助詞' },
+      // Day 2: は～わ行 (21)
+      { c: 'は', r: 'ha', row: 'は', day: 2, tip: '像「波」的右邊，大笑「哈」' },
+      { c: 'ひ', r: 'hi', row: 'は', day: 2, tip: '像嘴巴裂開「嘻嘻」笑' },
+      { c: 'ふ', r: 'fu', row: 'は', day: 2, tip: '像富士山 (Fuji)，發音輕吹氣' },
+      { c: 'へ', r: 'he', row: 'は', day: 2, tip: '像一座小山坡，平片假名長幾乎一樣' },
+      { c: 'ほ', r: 'ho', row: 'は', day: 2, tip: '像「は」上面多戴一頂帽子' },
+      { c: 'ま', r: 'ma', row: 'ま', day: 2, tip: '像媽媽 (Mama) 兩條圍裙帶子' },
+      { c: 'み', r: 'mi', row: 'ま', day: 2, tip: '像數字 21，21歲很「迷」人' },
+      { c: 'む', r: 'mu', row: 'ま', day: 2, tip: '像乳牛「哞」一聲，右上有點' },
+      { c: 'め', r: 'me', row: 'ま', day: 2, tip: '像「女」字，比「ぬ」少一個結' },
+      { c: 'も', r: 'mo', row: 'ま', day: 2, tip: '像中文「毛」字，發音摸' },
+      { c: 'や', r: 'ya', row: 'や', day: 2, tip: '像中文「也」字，發音呀' },
+      { c: 'ゆ', r: 'yu', row: 'や', day: 2, tip: '像一條熱帶魚在游泳 (溫泉符號)' },
+      { c: 'よ', r: 'yo', row: 'や', day: 2, tip: '像溜溜球 (Yo-yo) 垂下來' },
+      { c: 'ら', r: 'ra', row: 'ら', day: 2, tip: '像數字 5，注意發音接近 L 不捲舌' },
+      { c: 'り', r: 'ri', row: 'ら', day: 2, tip: '像「利」的右邊，兩條垂直線' },
+      { c: 'る', r: 'ru', row: 'ら', day: 2, tip: '像數字 3 尾巴捲一個圈 (穿鞋子)' },
+      { c: 'れ', r: 're', row: 'ら', day: 2, tip: '像人累了往右邊躺下' },
+      { c: 'ろ', r: 'ro', row: 'ら', day: 2, tip: '像數字 3 沒捲圈 (沒穿鞋)' },
+      { c: 'わ', r: 'wa', row: 'わ', day: 2, tip: '像天鵝脖子彎彎「哇～」' },
+      { c: 'を', r: 'wo', row: 'わ', day: 2, tip: '唸作 o，專當助詞用，像人踢球' },
+      { c: 'ん', r: 'n', row: 'わ', day: 2, tip: '像英文草寫 h/n，鼻音「恩」' }
+    ];
+
+    const KATAKANA = [
+      // Day 3: ア～ナ行 (25)
+      { c: 'ア', r: 'a', row: 'ア', day: 3, tip: '像斧頭 (Axe) 或中文「了」' },
+      { c: 'イ', r: 'i', row: 'ア', day: 3, tip: '像中文單人旁「亻」' },
+      { c: 'ウ', r: 'u', row: 'ア', day: 3, tip: '像寶蓋頭「宀」，比ワ多一撇' },
+      { c: 'エ', r: 'e', row: 'ア', day: 3, tip: '就是中文的「工」字！' },
+      { c: 'オ', r: 'o', row: 'ア', day: 3, tip: '就是中文的「才」字！' },
+      { c: 'カ', r: 'ka', row: 'カ', day: 3, tip: '就是中文「力」字，比か少一點' },
+      { c: 'キ', r: 'ki', row: 'カ', day: 3, tip: '像鑰匙 (Key) 上半部' },
+      { c: 'ク', r: 'ku', row: 'カ', day: 3, tip: '像「久」字少一捺，別跟タ搞混' },
+      { c: 'ケ', r: 'ke', row: 'カ', day: 3, tip: '像「介」的左半邊，K 變形' },
+      { c: 'コ', r: 'ko', row: 'カ', day: 3, tip: '像轉角 (Corner) 框框' },
+      { c: 'サ', r: 'sa', row: 'サ', day: 3, tip: '像草字頭「艹」右邊拉長' },
+      { c: 'シ', r: 'shi', row: 'サ', day: 3, tip: '⚠️撞臉王！兩點「上下排」由下往上提' },
+      { c: 'ス', r: 'su', row: 'サ', day: 3, tip: '像人跨大步跑步 (Speed)' },
+      { c: 'セ', r: 'se', row: 'サ', day: 3, tip: '像「世」字，比平假名せ更有稜角' },
+      { c: 'ソ', r: 'so', row: 'サ', day: 3, tip: '⚠️撞臉王！一點一撇「左右排」由上往下' },
+      { c: 'タ', r: 'ta', row: 'タ', day: 3, tip: '就是中文「夕」字！(ク多一點)' },
+      { c: 'チ', r: 'chi', row: 'タ', day: 3, tip: '就是中文「千」字！' },
+      { c: 'ツ', r: 'tsu', row: 'タ', day: 3, tip: '⚠️撞臉王！兩點「左右排」由上往下撇' },
+      { c: 'テ', r: 'te', row: 'タ', day: 3, tip: '像天線或電線桿 (Telephone)' },
+      { c: 'ト', r: 'to', row: 'タ', day: 3, tip: '就是中文「卜」字，像胡蘿蔔' },
+      { c: 'ナ', r: 'na', row: 'ナ', day: 3, tip: '像「十」左邊撇彎，發音那' },
+      { c: 'ニ', r: 'ni', row: 'ナ', day: 3, tip: '就是中文的「二」字！' },
+      { c: 'ヌ', r: 'nu', row: 'ナ', day: 3, tip: '就是中文的「又」字！' },
+      { c: 'ネ', r: 'ne', row: 'ナ', day: 3, tip: '像衣字旁「衤」' },
+      { c: 'ノ', r: 'no', row: 'ナ', day: 3, tip: '就是斜斜的一撇「丿」' },
+      // Day 4: ハ～ワ行 (21)
+      { c: 'ハ', r: 'ha', row: 'ハ', day: 4, tip: '就是中文「八」字，哈哈大笑' },
+      { c: 'ヒ', r: 'hi', row: 'ハ', day: 4, tip: '像匕首「匕」，發音嘻' },
+      { c: 'フ', r: 'fu', row: 'ハ', day: 4, tip: '像數字 7 或彎鉤，比ラ少一橫' },
+      { c: 'ヘ', r: 'he', row: 'ハ', day: 4, tip: '跟平假名へ幾乎一樣的山坡' },
+      { c: 'ホ', r: 'ho', row: 'ハ', day: 4, tip: '像中文「木」字，發音齁' },
+      { c: 'マ', r: 'ma', row: 'マ', day: 4, tip: '像「ア」但底下是點不是撇' },
+      { c: 'ミ', r: 'mi', row: 'マ', day: 4, tip: '三條斜線，像中文「三」' },
+      { c: 'ム', r: 'mu', row: 'マ', day: 4, tip: '像「私」的右邊「厶」' },
+      { c: 'メ', r: 'me', row: 'マ', day: 4, tip: '像一個大叉叉「×」' },
+      { c: 'モ', r: 'mo', row: 'マ', day: 4, tip: '像中文「毛」字變直' },
+      { c: 'ヤ', r: 'ya', row: 'ヤ', day: 4, tip: '像「や」變有稜角' },
+      { c: 'ユ', r: 'yu', row: 'ヤ', day: 4, tip: '像「コ」下面多拉長出來' },
+      { c: 'ヨ', r: 'yo', row: 'ヤ', day: 4, tip: '像反過來的英文 E' },
+      { c: 'ラ', r: 'ra', row: 'ラ', day: 4, tip: '像「フ」上面加一橫 (拉麵的ラ)' },
+      { c: 'リ', r: 'ri', row: 'ラ', day: 4, tip: '像立刀旁「刂」' },
+      { c: 'ル', r: 'ru', row: 'ラ', day: 4, tip: '像中文「儿」(兒子的兒)' },
+      { c: 'レ', r: 're', row: 'ラ', day: 4, tip: '像打勾符號「✓」' },
+      { c: 'ロ', r: 'ro', row: 'ラ', day: 4, tip: '就是中文「口」字！' },
+      { c: 'ワ', r: 'wa', row: 'ワ', day: 4, tip: '像「ウ」去掉頭頂那一點' },
+      { c: 'ヲ', r: 'wo', row: 'ワ', day: 4, tip: '極少出現，像「ラ」中間加一橫' },
+      { c: 'ン', r: 'n', row: 'ワ', day: 4, tip: '⚠️撞臉王！一點一提「上下排」由下往上' }
+    ];
+
+    const ALL_KANA = [...HIRAGANA, ...KATAKANA];
+
+    // 6 Groups of Katakana Look-alikes (防撞臉攻略)
+    const KATA_TWINS_GROUPS = [
+      {
+        title: '魔王組：シ / ツ / ソ / ン',
+        chars: ['シ', 'ツ', 'ソ', 'ン'],
+        desc: '終極口訣：看「點點排列」與「最後一筆方向」！',
+        rules: [
+          'シ (shi) & ン (n)：點點【上下直排】，最後一筆由左下往右上「提」（對齊左邊）。',
+          'ツ (tsu) & ソ (so)：點點【左右橫排】，最後一筆由右上往左下「撇」（對齊上面）。'
+        ]
+      },
+      {
+        title: '屋頂組：ワ / ウ / フ / ラ',
+        chars: ['ワ', 'ウ', 'フ', 'ラ'],
+        desc: '都長得像屋頂或數字 7，看「左邊」跟「頭頂」：',
+        rules: [
+          'フ (fu)：最陽春，只有一個 7。',
+          'ラ (ra)：フ 頭頂多加一橫（拉麵蓋子）。',
+          'ワ (wa)：フ 左邊多一根柱子。',
+          'ウ (u)：ワ 頭頂再加一點（變寶蓋頭宀）。'
+        ]
+      },
+      {
+        title: '斧頭組：ア / マ',
+        chars: ['ア', 'マ'],
+        desc: '看下面那一筆是「撇」還是「點」：',
+        rules: [
+          'ア (a)：下面是一條長撇（像了）。',
+          'マ (ma)：下面是一個短點（像媽媽低頭）。'
+        ]
+      },
+      {
+        title: '夕陽組：ク / タ / ケ',
+        chars: ['ク', 'タ', 'ケ'],
+        desc: '都在「ク」的基礎上加筆畫：',
+        rules: [
+          'ク (ku)：最乾淨，裡面沒東西。',
+          'タ (ta)：ク 裡面多一點，變成中文「夕」。',
+          'ケ (ke)：左邊多一撇，像「介」的左半邊。'
+        ]
+      },
+      {
+        title: '框框組：コ / ユ / ヨ',
+        chars: ['コ', 'ユ', 'ヨ'],
+        desc: '都向左開口的方框：',
+        rules: [
+          'コ (ko)：上下齊平的標準框。',
+          'ユ (yu)：底線往右超出框框。',
+          'ヨ (yo)：中間多一橫（反過來的 E）。'
+        ]
+      },
+      {
+        title: '交叉組：ヌ / ス / メ',
+        chars: ['ヌ', 'ス', 'メ'],
+        desc: '都有交叉，看有沒有「橫折」：',
+        rules: [
+          'メ (me)：純粹的打叉「×」。',
+          'ヌ (nu)：中文「又」字，交叉穿過去。',
+          'ス (su)：沒有交叉出去，像人跨步。'
+        ]
+      }
+    ];
+
+    // 30 High-Frequency Loanwords (生活外來語 30 字)
+    const LOANWORDS = [
+      // 飲食 (10)
+      { w: 'コーヒー', r: 'kōhī', m: '咖啡 (Coffee)', cat: 'food' },
+      { w: 'ラーメン', r: 'rāmen', m: '拉麵 (Ramen)', cat: 'food' },
+      { w: 'アイスクリーム', r: 'aisukurīmu', m: '冰淇淋 (Ice cream)', cat: 'food' },
+      { w: 'ビール', r: 'bīru', m: '啤酒 (Beer)', cat: 'food' },
+      { w: 'ケーキ', r: 'kēki', m: '蛋糕 (Cake)', cat: 'food' },
+      { w: 'ハンバーガー', r: 'hanbāgā', m: '漢堡 (Hamburger)', cat: 'food' },
+      { w: 'カレー', r: 'karē', m: '咖哩 (Curry)', cat: 'food' },
+      { w: 'チョコレート', r: 'chokorēto', m: '巧克力 (Chocolate)', cat: 'food' },
+      { w: 'オレンジ', r: 'orenji', m: '柳橙 (Orange)', cat: 'food' },
+      { w: 'レストラン', r: 'resutoran', m: '餐廳 (Restaurant)', cat: 'food' },
+      // 生活科技 (10)
+      { w: 'パソコン', r: 'pasokon', m: '電腦 (Personal Computer)', cat: 'life' },
+      { w: 'スマホ', r: 'sumaho', m: '智慧型手機 (Smartphone)', cat: 'life' },
+      { w: 'コンビニ', r: 'konbini', m: '便利商店 (Convenience store)', cat: 'life' },
+      { w: 'エアコン', r: 'eakon', m: '冷氣/空調 (Air conditioner)', cat: 'life' },
+      { w: 'テレビ', r: 'terebi', m: '電視 (TV)', cat: 'life' },
+      { w: 'アプリ', r: 'apuri', m: '應用程式 (App)', cat: 'life' },
+      { w: 'ゲーム', r: 'gēmu', m: '電玩遊戲 (Game)', cat: 'life' },
+      { w: 'ニュース', r: 'nyūsu', m: '新聞 (News)', cat: 'life' },
+      { w: 'メール', r: 'mēru', m: '電子郵件 (Mail)', cat: 'life' },
+      { w: 'トイレ', r: 'toire', m: '廁所 (Toilet)', cat: 'life' },
+      // 旅遊購物 (10)
+      { w: 'ホテル', r: 'hoteru', m: '飯店 (Hotel)', cat: 'travel' },
+      { w: 'タクシー', r: 'takushī', m: '計程車 (Taxi)', cat: 'travel' },
+      { w: 'バス', r: 'basu', m: '公車 (Bus)', cat: 'travel' },
+      { w: 'チケット', r: 'chiketto', m: '票券 (Ticket)', cat: 'travel' },
+      { w: 'パスポート', r: 'pasupōto', m: '護照 (Passport)', cat: 'travel' },
+      { w: 'シャツ', r: 'shatsu', m: '襯衫 (Shirt)', cat: 'travel' },
+      { w: 'スーパー', r: 'sūpā', m: '超市 (Supermarket)', cat: 'travel' },
+      { w: 'エレベーター', r: 'erebētā', m: '電梯 (Elevator)', cat: 'travel' },
+      { w: 'カード', r: 'kādo', m: '信用卡/卡片 (Card)', cat: 'travel' },
+      { w: 'プレゼント', r: 'purezento', m: '禮物 (Present)', cat: 'travel' }
+    ];
+
+    // Day 6 Special Sounds Data
+    const SPECIAL_SOUNDS = [
+      {
+        title: '1. 濁音（點點 ゛）與半濁音（圈圈 ゜）',
+        desc: '清音右上角加兩點變濁音，は行加圈圈變 P 音。點擊例字直接聽差別！',
+        items: [
+          { jp: 'か → が', ex: 'がっこう', m: '學校 (gakkō)' },
+          { jp: 'さ → ざ', ex: 'かぞく', m: '家族 (kazoku)' },
+          { jp: 'た → だ', ex: 'だいすき', m: '最喜歡 (daisuki)' },
+          { jp: 'は → ば', ex: 'がんばって', m: '加油 (ganbatte)' },
+          { jp: 'は → ぱ', ex: 'パーティー', m: '派對 (pātī)' }
+        ]
+      },
+      {
+        title: '2. 促音（小っ / 小ッ）',
+        desc: '看到小小一顆「っ / ッ」，唸到這裡要【停頓憋氣一拍】，再唸下一個音！',
+        items: [
+          { jp: 'きっぷ', ex: 'きっぷ', m: '車票 (kippu)' },
+          { jp: 'ちょっと', ex: 'ちょっと', m: '稍微、等一下 (chotto)' },
+          { jp: 'チケット', ex: 'チケット', m: '門票 (chiketto)' },
+          { jp: 'ベッド', ex: 'ベッド', m: '床 (beddo)' }
+        ]
+      },
+      {
+        title: '3. 拗音（小ゃゅょ / 小ャュョ）',
+        desc: 'い段假名＋小字「ゃゅょ」，兩個字合起來唸成【一拍】！',
+        items: [
+          { jp: 'き＋ょ＝きょ', ex: 'とうきょう', m: '東京 (tōkyō)' },
+          { jp: 'し＋ゃ＝しゃ', ex: 'しゃしん', m: '照片 (shashin)' },
+          { jp: 'ち＋ょ＝ちょ', ex: 'チョコレート', m: '巧克力 (chokorēto)' },
+          { jp: 'り＋ょ＝りょ', ex: 'りょこう', m: '旅行 (ryokō)' }
+        ]
+      },
+      {
+        title: '4. 長音（拉長一拍）',
+        desc: '片假名超簡單，看到橫槓「ー」就拉長！平假名則是加母音（如 おう、えい）。',
+        items: [
+          { jp: 'おかあさん', ex: 'おかあさん', m: '媽媽 (okāsan)' },
+          { jp: 'せんせい', ex: 'せんせい', m: '老師 (sensei)' },
+          { jp: 'コーヒー', ex: 'コーヒー', m: '咖啡 (kōhī)' },
+          { jp: 'ラーメン', ex: 'ラーメン', m: '拉麵 (rāmen)' }
+        ]
+      }
+    ];
+
+    // Day 7 N5 Lesson 1 Grammar Data
+    const N5_GRAMMAR = [
+      {
+        pattern: 'A は B です',
+        meaning: 'A 是 B（肯定句）',
+        note: '助詞「は」在這裡要唸作 wa！句尾加上「です」代表禮貌體。',
+        examples: [
+          { jp: 'わたしは たいわんじんです。', m: '我是台灣人。' },
+          { jp: 'わたしは かいしゃいんです。', m: '我是上班族（公司職員）。' }
+        ]
+      },
+      {
+        pattern: 'A は B じゃありません',
+        meaning: 'A 不是 B（否定句）',
+        note: '正式書面語會用「ではありません」，口語常說「じゃありません」。',
+        examples: [
+          { jp: 'わたしは がくせい じゃありません。', m: '我不是學生。' },
+          { jp: 'かれは にほんじん じゃありません。', m: '他不是日本人。' }
+        ]
+      },
+      {
+        pattern: 'A は B ですか',
+        meaning: 'A 是 B 嗎？（疑問句）',
+        note: '只要在句尾加上「か (ka)」就變成問句，語調微微上揚！',
+        examples: [
+          { jp: 'おなまえは なんですか。', m: '請問您貴姓大名？' },
+          { jp: 'コーヒーが すきですか。', m: '你喜歡咖啡嗎？' }
+        ]
+      },
+      {
+        pattern: 'A の B',
+        meaning: 'A 的 B（所屬、修飾）',
+        note: '「の (no)」幾乎等於中文的「的」，超好用！',
+        examples: [
+          { jp: 'にほんの りょうりが だいすきです。', m: '我最喜歡日本料理。' },
+          { jp: 'これは わたしの スマホです。', m: '這是我的手機。' }
+        ]
+      }
+    ];
+
+    const DAYS_META = [
+      { day: 1, short: 'Day 1', title: '平假名上半場 (あ～な行 25字)', sub: '只認不寫，點擊聽發音並記住口訣', hasQT: false },
+      { day: 2, short: 'Day 2', title: '平假名下半場 (は～わ行 21字)', sub: '今天掃完平假名 46 音全破！', hasQT: true, qtTitle: '快測 Day 1 平假名 (25字)' },
+      { day: 3, short: 'Day 3', title: '片假名上半場 (ア～ナ行 25字)', sub: '正式攻略外來語字母！注意 シ/ツ/ソ', hasQT: true, qtTitle: '快測 Day 2 平假名 (21字)' },
+      { day: 4, short: 'Day 4', title: '片假名下半場 (ハ～ワ行 21字)', sub: '今天掃完片假名 46 音全破！', hasQT: true, qtTitle: '快測 Day 3 片假名 (25字)' },
+      { day: 5, short: 'Day 5', title: '片假名魔王關：撞臉怪＆外來語', sub: '徹底分清 シ/ツ/ソ/ン，實戰生活外來語', hasQT: true, qtTitle: '快測 Day 4 片假名 (21字)' },
+      { day: 6, short: 'Day 6', title: '特殊音總整理（濁/促/拗/長音）', sub: '打通日文節奏感，唸出真實單字', hasQT: true, qtTitle: '快測片假名撞臉魔王組' },
+      { day: 7, short: 'Day 7', title: '五十音結業 ＋ N5 第一課文法', sub: '恭喜解鎖！開始說出第一句完整日文', hasQT: true, qtTitle: '全五十音隨機 15 題盲測' }
+    ];
+
+    // =========================================================================
+    // 2. APPLICATION STATE & PERSISTENCE
+    // =========================================================================
+    let state = {
+      currentTab: 'course',
+      currentDay: 1,
+      audioMode: 'system',   // Default to 'system' (0ms instant) for zero lag! Can switch to 'gemini' (cached AI)
+      speedUpgraded: true,
+      voicePersona: 'Aoede', // 'Aoede' | 'Kore' | 'Puck' | 'Charon'
+      voiceSpeed: 0.9,       // 0.75 | 0.9 | 1.05
+      mastered: [],          // array of kana chars
+      weakKana: [],          // array of kana chars
+      checkInDates: [],      // ['YYYY-MM-DD']
+      bestHellStreak: 0,
+      p1Name: '戰友 A',
+      p2Name: '戰友 B'
+    };
+
+    // Sub-view states
+    let kataSub = 'twins'; // twins | hell | loanwords
+    let loanCat = 'all';
+    let hideLoanMeaning = false;
+    let revealedLoans = new Set();
+
+    // Hell quiz state
+    let hellStreak = 0;
+    let hellQuestion = null;
+    let hellLocked = false;
+
+    // PK state
+    let pkMode = 'buzzer'; // buzzer | turns
+    let pkPool = 'kata';   // hira | kata | loan | mix
+    let buzzerState = { p1: 0, p2: 0, card: null, revealed: false };
+    let turnsState = { active: false, finished: false, p1: 0, p2: 0, turn: 0, questions: [], selected: null, locked: false };
+
+    // Chart sub-view
+    let chartSub = 'hira'; // hira | kata | weak
+    let selectedChartKana = null;
+
+    // Quick Test Modal state
+    let qtQueue = [];
+    let qtIndex = 0;
+    let qtRevealed = false;
+    let qtPassCount = 0;
+    let qtWeakCount = 0;
+
+    // Timer state
+    let timerSeconds = 30 * 60;
+    let timerPreset = 30;
+    let timerInterval = null;
+    let isTimerRunning = false;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem('jp30_v2_state');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state = { ...state, ...parsed };
+          // Automatically switch legacy slow default to instant mode once
+          if (!parsed.speedUpgraded) {
+            state.audioMode = 'system';
+            state.speedUpgraded = true;
+            saveState();
+          }
+          if (state.audioMode !== 'gemini' && state.audioMode !== 'system') {
+            state.audioMode = 'system';
+          }
+        }
+      } catch (e) {
+        console.warn('localStorage load failed:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('jp30_v2_state', JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. FAST JAPANESE AUDIO SYSTEM (0ms INSTANT + INDEXEDDB PERSISTENT AI CACHE)
+    // =========================================================================
+    const VOICE_PERSONA_LABELS = {
+      Aoede: '溫柔女老師',
+      Kore: '清晰女老師',
+      Puck: '親切男老師',
+      Charon: '沉穩男老師'
+    };
+
+    let cachedJpVoice = null;
+    const ttsAudioCache = new Map(); // Memory cache: key -> blobUrl
+    let activeFetchController = null;
+    let isPreloading = false;
+
+    // Persistent IndexedDB Cache for AI Audio Blobs (so reopening app is still 0ms)
+    const AudioDB = {
+      dbPromise: null,
+      init() {
+        if (this.dbPromise) return this.dbPromise;
+        this.dbPromise = new Promise((resolve) => {
+          if (!('indexedDB' in window)) return resolve(null);
+          try {
+            const req = indexedDB.open('jp30_audio_cache_v1', 1);
+            req.onupgradeneeded = (e) => {
+              const db = e.target.result;
+              if (!db.objectStoreNames.contains('blobs')) {
+                db.createObjectStore('blobs');
+              }
+            };
+            req.onsuccess = (e) => resolve(e.target.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return this.dbPromise;
+      },
+      async get(key) {
+        const db = await this.init();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('blobs', 'readonly');
+            const req = tx.objectStore('blobs').get(key);
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      },
+      async set(key, blob) {
+        const db = await this.init();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction('blobs', 'readwrite');
+            tx.objectStore('blobs').put(blob, key);
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+    };
+
+    function loadSystemVoices() {
+      if (!('speechSynthesis' in window)) return;
+      const voices = window.speechSynthesis.getVoices();
+      if (!voices || voices.length === 0) return;
+
+      const jpVoices = voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('ja'));
+      if (jpVoices.length === 0) return;
+
+      const wantMale = (state.voicePersona === 'Puck' || state.voicePersona === 'Charon');
+
+      const scoreVoice = (v) => {
+        const name = (v.name || '').toLowerCase();
+        let score = 0;
+        if (name.includes('siri')) score += 100;
+        if (name.includes('premium')) score += 90;
+        if (name.includes('enhanced') || name.includes('進階')) score += 80;
+        if (name.includes('natural')) score += 75;
+        if (name.includes('online')) score += 65;
+        if (name.includes('google')) score += 60;
+        if (wantMale && /otoya|hattori|ichiro|keita|male/.test(name)) score += 35;
+        if (!wantMale && /kyoko|o-ren|haruka|nanami|female/.test(name)) score += 35;
+        if (/kyoko|o-ren|otoya/.test(name)) score += 20;
+        return score;
+      };
+
+      jpVoices.sort((a, b) => scoreVoice(b) - scoreVoice(a));
+      cachedJpVoice = jpVoices[0];
+    }
+
+    if ('speechSynthesis' in window) {
+      loadSystemVoices();
+      window.speechSynthesis.onvoiceschanged = loadSystemVoices;
+    }
+
+    function updateAudioStatus(msg, tone = 'ok') {
+      const el = document.getElementById('audio-status-text');
+      if (!el) return;
+      el.textContent = msg;
+      const cls = tone === 'error' ? 'text-vermilion' : (tone === 'loading' ? 'text-ochre' : 'text-sage');
+      el.className = `text-[11px] font-bold truncate ${cls}`;
+    }
+
+    function triggerPulse(el) {
+      if (!el) return;
+      el.classList.remove('speaking-pulse');
+      void el.offsetWidth;
+      el.classList.add('speaking-pulse');
+      setTimeout(() => el.classList.remove('speaking-pulse'), 700);
+    }
+
+    function openVoiceModal() {
+      document.getElementById('voice-modal').classList.remove('hidden');
+      const dSpan = document.getElementById('modal-preload-day');
+      if (dSpan) dSpan.textContent = state.currentDay;
+      renderAudioModeButtons();
+    }
+
+    function closeVoiceModal() {
+      document.getElementById('voice-modal').classList.add('hidden');
+    }
+
+    function setAudioMode(mode) {
+      state.audioMode = mode;
+      saveState();
+      renderAudioModeButtons();
+      if (state.currentTab === 'course') renderCourseTab();
+      showToast(mode === 'system' ? '已切換：⚡ 極速秒播（0延遲）' : '已切換：🎙️ AI 聲優（支援永久快取）', mode === 'system' ? '⚡' : '🎙️');
+    }
+
+    function setVoicePersona(persona) {
+      state.voicePersona = persona;
+      loadSystemVoices();
+      saveState();
+      renderAudioModeButtons();
+      showToast(`已切換為：${VOICE_PERSONA_LABELS[persona]}`, '🔊');
+    }
+
+    function setVoiceSpeed(speed) {
+      state.voiceSpeed = speed;
+      saveState();
+      renderAudioModeButtons();
+    }
+
+    function renderAudioModeButtons() {
+      const label = document.getElementById('header-voice-label');
+      if (label) {
+        const personaName = VOICE_PERSONA_LABELS[state.voicePersona] || '溫柔女老師';
+        label.textContent = state.audioMode === 'system'
+          ? `⚡ 極速秒播・${state.voiceSpeed}x`
+          : `🎙️ AI聲優・${personaName}`;
+      }
+
+      const gBtn = document.getElementById('vmode-gemini');
+      const sBtn = document.getElementById('vmode-system');
+      if (gBtn && sBtn) {
+        sBtn.className = state.audioMode === 'system'
+          ? 'py-2.5 px-3 rounded-xl border-2 border-indigoJp bg-indigoJp text-white text-xs font-bold transition-all text-left shadow-sm'
+          : 'py-2.5 px-3 rounded-xl border border-cardBorder bg-washi text-muted text-xs font-bold transition-all text-left';
+        gBtn.className = state.audioMode === 'gemini'
+          ? 'py-2.5 px-3 rounded-xl border-2 border-indigoJp bg-indigoJp text-white text-xs font-bold transition-all text-left shadow-sm'
+          : 'py-2.5 px-3 rounded-xl border border-cardBorder bg-washi text-muted text-xs font-bold transition-all text-left';
+      }
+
+      document.querySelectorAll('.vpersona-btn').forEach(btn => {
+        const isSelected = btn.id === `vpersona-${state.voicePersona}`;
+        btn.className = isSelected
+          ? 'vpersona-btn py-2.5 px-3 rounded-xl border-2 border-vermilion bg-vermilion/10 text-vermilion text-xs font-bold transition-all text-left'
+          : 'vpersona-btn py-2.5 px-3 rounded-xl border border-cardBorder bg-washi text-ink/80 text-xs font-bold transition-all text-left';
+      });
+
+      document.querySelectorAll('.vspeed-btn').forEach(btn => {
+        const isSelected = btn.id === `vspeed-${state.voiceSpeed}`;
+        btn.className = isSelected
+          ? 'vspeed-btn py-2 rounded-xl border-2 border-indigoJp bg-indigoJp text-white text-xs font-bold transition-all'
+          : 'vspeed-btn py-2 rounded-xl border border-cardBorder bg-washi text-muted text-xs font-bold transition-all';
+      });
+    }
+
+    // PCM16 Base64 -> WAV Blob conversion for Gemini TTS
+    function base64ToArrayBuffer(base64) {
+      const binaryString = window.atob(base64);
+      const len = binaryString.length;
+      const bytes = new Uint8Array(len);
+      for (let i = 0; i < len; i++) {
+        bytes[i] = binaryString.charCodeAt(i);
+      }
+      return bytes.buffer;
+    }
+
+    function pcmToWav(pcm16, sampleRate = 24000) {
+      const numChannels = 1;
+      const bitsPerSample = 16;
+      const byteRate = sampleRate * numChannels * (bitsPerSample / 8);
+      const blockAlign = numChannels * (bitsPerSample / 8);
+      const dataSize = pcm16.length * 2;
+      const buffer = new ArrayBuffer(44 + dataSize);
+      const view = new DataView(buffer);
+
+      const writeString = (offset, str) => {
+        for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+      };
+
+      writeString(0, 'RIFF');
+      view.setUint32(4, 36 + dataSize, true);
+      writeString(8, 'WAVE');
+      writeString(12, 'fmt ');
+      view.setUint32(16, 16, true);
+      view.setUint16(20, 1, true);
+      view.setUint16(22, numChannels, true);
+      view.setUint32(24, sampleRate, true);
+      view.setUint32(28, byteRate, true);
+      view.setUint16(32, blockAlign, true);
+      view.setUint16(34, bitsPerSample, true);
+      writeString(36, 'data');
+      view.setUint32(40, dataSize, true);
+
+      let offset = 44;
+      for (let i = 0; i < pcm16.length; i++, offset += 2) {
+        view.setInt16(offset, pcm16[i], true);
+      }
+      return new Blob([buffer], { type: 'audio/wav' });
+    }
+
+    function playAudioBlobUrl(url, labelText, fromCache = false) {
+      const audio = document.getElementById('tts-audio');
+      if (!audio) return;
+      try {
+        audio.pause();
+        audio.currentTime = 0;
+      } catch (e) {}
+      audio.src = url;
+      audio.playbackRate = state.voiceSpeed === 1.05 ? 1.05 : (state.voiceSpeed === 0.75 ? 0.85 : 1.0);
+      const p = audio.play();
+      if (p !== undefined) {
+        p.then(() => {
+          const tag = fromCache ? '⚡秒播快取' : '🎙️AI聲優';
+          updateAudioStatus(`${tag}（${VOICE_PERSONA_LABELS[state.voicePersona]}）：「${labelText}」`, 'ok');
+        }).catch(() => {
+          playSystemTTS(labelText);
+        });
+      }
+    }
+
+    // Fetch and cache a single Gemini TTS clip (returns blobUrl or null)
+    async function fetchAndCacheGeminiTTS(text, signal = null) {
+      const cacheKey = `${state.voicePersona}_${text}`;
+
+      // 1. Check RAM cache
+      if (ttsAudioCache.has(cacheKey)) {
+        return { url: ttsAudioCache.get(cacheKey), cached: true };
+      }
+
+      // 2. Check IndexedDB persistent cache
+      const dbBlob = await AudioDB.get(cacheKey);
+      if (dbBlob) {
+        const blobUrl = URL.createObjectURL(dbBlob);
+        ttsAudioCache.set(cacheKey, blobUrl);
+        return { url: blobUrl, cached: true };
+      }
+
+      // 3. Fetch from Gemini TTS API
+      const promptText = `Say naturally in Japanese: ${text}`;
+      const apiKey = "";
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+      const payload = {
+        contents: [{ parts: [{ text: promptText }] }],
+        generationConfig: {
+          responseModalities: ["AUDIO"],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName: state.voicePersona }
+            }
+          }
+        },
+        model: "gemini-2.5-flash-preview-tts"
+      };
+
+      const fetchOpts = {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      };
+      if (signal) fetchOpts.signal = signal;
+
+      const response = await fetch(apiUrl, fetchOpts);
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const result = await response.json();
+      const part = result?.candidates?.[0]?.content?.parts?.[0];
+      const audioData = part?.inlineData?.data;
+      const mimeType = part?.inlineData?.mimeType || 'audio/L16;rate=24000';
+      if (!audioData) throw new Error('No audio data');
+
+      const rateMatch = mimeType.match(/rate=(\d+)/);
+      const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+      const pcm16 = new Int16Array(base64ToArrayBuffer(audioData));
+      const wavBlob = pcmToWav(pcm16, sampleRate);
+
+      // Save to both RAM and IndexedDB
+      const blobUrl = URL.createObjectURL(wavBlob);
+      ttsAudioCache.set(cacheKey, blobUrl);
+      AudioDB.set(cacheKey, wavBlob);
+      return { url: blobUrl, cached: false };
+    }
+
+    // Engine 1: Cached AI Teacher (with fast fallback if network fails)
+    async function playGeminiTTS(text) {
+      const cacheKey = `${state.voicePersona}_${text}`;
+      if (ttsAudioCache.has(cacheKey)) {
+        playAudioBlobUrl(ttsAudioCache.get(cacheKey), text, true);
+        return;
+      }
+
+      if (activeFetchController) {
+        try { activeFetchController.abort(); } catch (e) {}
+      }
+      activeFetchController = new AbortController();
+
+      updateAudioStatus(`⏳ 首次下載AI語音：「${text}」（之後會秒播）`, 'loading');
+
+      try {
+        const res = await fetchAndCacheGeminiTTS(text, activeFetchController.signal);
+        playAudioBlobUrl(res.url, text, res.cached);
+      } catch (err) {
+        if (err.name === 'AbortError') return;
+        playSystemTTS(text);
+      }
+    }
+
+    // Batch Preload Current Day's Items into IndexedDB for 0ms AI playback
+    async function preloadCurrentDayAudio() {
+      if (isPreloading) return;
+      let texts = [];
+      if (state.currentDay <= 4) {
+        texts = ALL_KANA.filter(k => k.day === state.currentDay).map(k => k.c);
+      } else if (state.currentDay === 5) {
+        texts = ['シ', 'ツ', 'ソ', 'ン', 'ワ', 'ウ', 'フ', 'ラ', 'コーヒー', 'ラーメン', 'パソコン', 'コンビニ'];
+      } else if (state.currentDay === 6) {
+        texts = SPECIAL_SOUNDS.flatMap(s => s.items.map(i => i.ex));
+      } else {
+        texts = N5_GRAMMAR.flatMap(g => g.examples.map(e => e.jp));
+      }
+
+      isPreloading = true;
+      state.audioMode = 'gemini';
+      saveState();
+      renderAudioModeButtons();
+
+      let done = 0;
+      const total = texts.length;
+      showToast(`開始背景預載 Day ${state.currentDay}（共 ${total} 個音檔）`, '⚡');
+      updateAudioStatus(`⚡ 預載 AI 語音中 (${done}/${total})...`, 'loading');
+
+      const modalBtn = document.getElementById('modal-preload-btn');
+      const courseBtn = document.getElementById('course-preload-btn');
+      const updateBtnText = (txt) => {
+        if (modalBtn) modalBtn.textContent = txt;
+        if (courseBtn) courseBtn.textContent = txt;
+      };
+
+      // Concurrency of 3
+      const queue = [...texts];
+      let failed = 0;
+      const worker = async () => {
+        while (queue.length > 0) {
+          const t = queue.shift();
+          try {
+            await fetchAndCacheGeminiTTS(t);
+          } catch (e) {
+            failed++;
+          }
+          done++;
+          updateAudioStatus(`⚡ 預載 AI 語音中 (${done}/${total})...`, 'loading');
+          updateBtnText(`⚡ 預載進度 ${done} / ${total}...`);
+        }
+      };
+
+      await Promise.all([worker(), worker(), worker()]);
+      isPreloading = false;
+
+      if (failed === total) {
+        updateAudioStatus('⚠️ 網路無法連線 AI 語音，已切回極速秒播', 'error');
+        state.audioMode = 'system';
+        saveState();
+        renderAudioModeButtons();
+        showToast('無法連線 AI 語音，已自動切回極速秒播', '📱');
+      } else {
+        updateAudioStatus(`✅ Day ${state.currentDay} 預載完成！現在點擊全部 0 延遲秒播`, 'ok');
+        showToast(`Day ${state.currentDay} 預載完成！點擊即秒播`, '🎉');
+      }
+      if (modalBtn) modalBtn.innerHTML = `<span>⚡</span><span>預先下載 Day <span id="modal-preload-day">${state.currentDay}</span> 的 AI 語音（載完即 0 延遲）</span>`;
+      if (state.currentTab === 'course') renderCourseTab();
+    }
+
+    // Engine 2: Instant 0ms Device TTS (Siri / Kyoko Enhanced / Natural Priority)
+    function playSystemTTS(text) {
+      if (!('speechSynthesis' in window)) {
+        updateAudioStatus('⚠️ 此瀏覽器不支援語音播放', 'error');
+        return;
+      }
+
+      try {
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
+        window.speechSynthesis.resume();
+
+        if (!cachedJpVoice) loadSystemVoices();
+
+        const utt = new SpeechSynthesisUtterance(text);
+        utt.lang = 'ja-JP';
+        utt.rate = state.voiceSpeed || 0.9;
+        utt.pitch = 1.0;
+        if (cachedJpVoice) {
+          utt.voice = cachedJpVoice;
+        }
+
+        window._utt = utt;
+
+        const vName = cachedJpVoice ? cachedJpVoice.name.replace(/\(.*\)/, '').trim() : '系統日文';
+        utt.onstart = () => {
+          updateAudioStatus(`⚡ 極速秒播（${vName}）：「${text}」`, 'ok');
+        };
+        utt.onerror = () => {
+          updateAudioStatus('⚠️ 無法播放，請檢查 iPhone 側邊靜音鍵', 'error');
+        };
+
+        window.speechSynthesis.speak(utt);
+        updateAudioStatus(`⚡ 極速秒播（${vName}）：「${text}」`, 'ok');
+      } catch (err) {
+        updateAudioStatus('⚠️ 語音播放失敗', 'error');
+      }
+    }
+
+    // Unified Entrypoint
+    function speakJP(text, triggerEl = null) {
+      if (!text) return;
+      if (triggerEl) triggerPulse(triggerEl);
+
+      if (state.audioMode === 'gemini') {
+        playGeminiTTS(text);
+      } else {
+        playSystemTTS(text);
+      }
+    }
+
+    function testAudio(btn) {
+      speakJP('こんにちは', btn);
+    }
+
+    function auditionVoice(btn) {
+      speakJP('こんにちは、コーヒーをください。', btn);
+    }
+
+    // =========================================================================
+    // 4. TOAST & NAVIGATION
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg, icon = '✨') {
+      const t = document.getElementById('toast');
+      document.getElementById('toast-msg').textContent = msg;
+      document.getElementById('toast-icon').textContent = icon;
+      t.classList.remove('opacity-0', '-translate-y-2');
+      t.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        t.classList.add('opacity-0', '-translate-y-2');
+        t.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    function switchTab(tab) {
+      state.currentTab = tab;
+      document.querySelectorAll('.tab-section').forEach(s => s.classList.add('hidden'));
+      document.getElementById(`tab-${tab}`).classList.remove('hidden');
+
+      document.getElementById('day-selector-bar').classList.toggle('hidden', tab !== 'course');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        btn.classList.remove('text-indigoJp');
+        btn.classList.add('text-muted');
+        btn.querySelector('span').classList.replace('font-bold', 'font-medium');
+      });
+      const active = document.getElementById(`nav-${tab}`);
+      active.classList.add('text-indigoJp');
+      active.classList.remove('text-muted');
+      active.querySelector('span').classList.replace('font-medium', 'font-bold');
+
+      if (tab === 'course') renderCourseTab();
+      if (tab === 'katakana') renderKatakanaTab();
+      if (tab === 'pk') renderPkTab();
+      if (tab === 'chart') renderChartTab();
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function selectDay(day) {
+      state.currentDay = day;
+      saveState();
+      renderDaySelector();
+      renderCourseTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderDaySelector() {
+      const bar = document.getElementById('day-selector-bar');
+      bar.innerHTML = DAYS_META.map(d => {
+        const active = d.day === state.currentDay;
+        return `
+          <button onclick="selectDay(${d.day})" class="px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all shrink-0 ${
+            active
+              ? 'bg-indigoJp text-white shadow-sm'
+              : 'bg-white text-muted border border-cardBorder hover:border-indigoJp/40'
+          }">
+            ${d.short}
+          </button>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 5. TAB 1: 7-DAY ACCELERATED COURSE
+    // =========================================================================
+    function toggleMastered(char) {
+      const idx = state.mastered.indexOf(char);
+      if (idx === -1) {
+        state.mastered.push(char);
+      } else {
+        state.mastered.splice(idx, 1);
+      }
+      saveState();
+      renderCourseTab();
+    }
+
+    function toggleWeak(char) {
+      const idx = state.weakKana.indexOf(char);
+      if (idx === -1) {
+        state.weakKana.push(char);
+        showToast(`已將「${char}」收進不熟字集中營`, '📌');
+      } else {
+        state.weakKana.splice(idx, 1);
+        showToast(`已從不熟字移除「${char}」`, '🌿');
+      }
+      saveState();
+      updateWeakCountBadge();
+      if (state.currentTab === 'course') renderCourseTab();
+      if (state.currentTab === 'chart') renderChartTab();
+    }
+
+    function updateWeakCountBadge() {
+      const el = document.getElementById('weak-count-tab');
+      if (el) el.textContent = state.weakKana.length;
+    }
+
+    function renderCourseTab() {
+      const meta = DAYS_META.find(d => d.day === state.currentDay);
+      const headerCard = document.getElementById('day-header-card');
+      const contentArea = document.getElementById('day-content-area');
+
+      let progressHtml = '';
+      if (meta.day <= 4) {
+        const dayKana = ALL_KANA.filter(k => k.day === meta.day);
+        const doneCount = dayKana.filter(k => state.mastered.includes(k.c)).length;
+        const pct = Math.round((doneCount / dayKana.length) * 100);
+        progressHtml = `
+          <div>
+            <div class="flex justify-between text-xs font-bold mb-1">
+              <span class="text-muted">本日熟記進度</span>
+              <span class="text-sage">${doneCount} / ${dayKana.length} 字 (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 bg-washi rounded-full overflow-hidden border border-cardBorder">
+              <div class="h-full bg-sage rounded-full transition-all duration-300" style="width:${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      const preloadHtml = state.audioMode === 'gemini' ? `
+        <button id="course-preload-btn" onclick="preloadCurrentDayAudio()" class="w-full py-2 px-3 rounded-xl bg-indigoJp/10 text-indigoJp border border-indigoJp/20 text-xs font-bold active:scale-95 transition-transform flex items-center justify-center gap-1.5">
+          <span>⚡</span>
+          <span>一鍵預載本日 AI 語音（載完後點字 0 延遲）</span>
+        </button>
+      ` : '';
+
+      headerCard.innerHTML = `
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-md bg-indigoJp/10 text-indigoJp">${meta.short}</span>
+            <h2 class="text-base font-bold text-indigoJp mt-1">${meta.title}</h2>
+            <p class="text-xs text-muted mt-0.5">${meta.sub}</p>
+          </div>
+        </div>
+        ${progressHtml}
+        ${preloadHtml}
+        ${meta.hasQT ? `
+          <button onclick="openQuickTest(${meta.day})" class="w-full py-2.5 px-4 rounded-xl bg-vermilion text-white text-xs font-bold shadow-sm active:scale-95 transition-transform flex items-center justify-center gap-2">
+            <span>⚡</span>
+            <span>開始昨日 5 分鐘快測：${meta.qtTitle}</span>
+          </button>
+        ` : ''}
+      `;
+
+      if (meta.day <= 4) {
+        const dayKana = ALL_KANA.filter(k => k.day === meta.day);
+        contentArea.innerHTML = dayKana.map(k => {
+          const isDone = state.mastered.includes(k.c);
+          const isWeak = state.weakKana.includes(k.c);
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border ${isDone ? 'border-sage/50 bg-sage/[0.03]' : 'border-cardBorder'} shadow-sm flex items-center gap-3">
+              <button onclick="speakJP('${k.c}', this)" class="w-16 h-16 rounded-2xl ${isDone ? 'bg-sage/10 text-sage' : 'bg-washi text-indigoJp'} border border-cardBorder flex flex-col items-center justify-center shrink-0 active:scale-95 transition-all">
+                <span class="font-jp text-3xl font-bold leading-none">${k.c}</span>
+                <span class="text-[11px] font-bold mt-1 opacity-75">${k.r}</span>
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-1.5 mb-1.5">
+                  <button onclick="speakJP('${k.c}', this)" class="px-2.5 py-1 rounded-full bg-indigoJp/5 text-indigoJp text-[11px] font-bold border border-indigoJp/10 active:scale-95 transition-all">
+                    🔊 發音
+                  </button>
+                  <div class="flex items-center gap-1.5">
+                    <button onclick="toggleWeak('${k.c}')" class="px-2 py-1 rounded-full text-[11px] font-bold border transition-all ${isWeak ? 'bg-vermilion/10 text-vermilion border-vermilion/30' : 'bg-washi text-muted border-cardBorder'}">
+                      ${isWeak ? '📌 不熟' : '標記不熟'}
+                    </button>
+                    <button onclick="toggleMastered('${k.c}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold transition-all ${isDone ? 'bg-sage text-white' : 'bg-washi text-muted border border-cardBorder'}">
+                      ${isDone ? '✓ 已記' : '記住了'}
+                    </button>
+                  </div>
+                </div>
+                <p class="text-xs sm:text-sm text-ink/85 leading-relaxed">${k.tip}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+      } else if (meta.day === 5) {
+        contentArea.innerHTML = `
+          <div class="bg-white rounded-2xl p-4 border border-cardBorder shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-vermilion">🔥 Day 5 核心任務：攻克片假名魔王</h3>
+            <p class="text-xs text-muted leading-relaxed">今天不需要背新字母，請直接前往「片假名特訓」分頁完成以下兩項挑戰：</p>
+            <div class="grid grid-cols-1 gap-2.5">
+              <button onclick="switchTab('katakana'); switchKataSub('twins');" class="p-3.5 rounded-xl bg-washi border border-cardBorder text-left flex items-center justify-between active:scale-98 transition-transform">
+                <div>
+                  <div class="text-sm font-bold text-indigoJp">1. 搞懂 6 組撞臉怪（シ/ツ/ソ/ン）</div>
+                  <div class="text-xs text-muted mt-0.5">看點點方向與筆畫，1 秒分辨不再眼花</div>
+                </div>
+                <span class="text-indigoJp font-bold">→</span>
+              </button>
+              <button onclick="switchTab('katakana'); switchKataSub('hell');" class="p-3.5 rounded-xl bg-vermilion/5 border border-vermilion/20 text-left flex items-center justify-between active:scale-98 transition-transform">
+                <div>
+                  <div class="text-sm font-bold text-vermilion">2. 挑戰「撞臉地獄連勝測驗」</div>
+                  <div class="text-xs text-muted mt-0.5">目標連對 10 題！最高紀錄：${state.bestHellStreak} 連勝</div>
+                </div>
+                <span class="text-vermilion font-bold">→</span>
+              </button>
+              <button onclick="switchTab('katakana'); switchKataSub('loanwords');" class="p-3.5 rounded-xl bg-sage/5 border border-sage/20 text-left flex items-center justify-between active:scale-98 transition-transform">
+                <div>
+                  <div class="text-sm font-bold text-sage">3. 實戰 30 個生活高頻外來語</div>
+                  <div class="text-xs text-muted mt-0.5">餐廳、便利商店、旅遊必看單字全部有發音</div>
+                </div>
+                <span class="text-sage font-bold">→</span>
+              </button>
+            </div>
+          </div>
+        `;
+      } else if (meta.day === 6) {
+        contentArea.innerHTML = SPECIAL_SOUNDS.map(sec => `
+          <div class="bg-white rounded-2xl p-4 border border-cardBorder shadow-sm space-y-3">
+            <div>
+              <h3 class="text-sm font-bold text-indigoJp">${sec.title}</h3>
+              <p class="text-xs text-muted mt-1 leading-relaxed">${sec.desc}</p>
+            </div>
+            <div class="space-y-2">
+              ${sec.items.map(it => `
+                <button onclick="speakJP('${it.ex}', this)" class="w-full p-3 rounded-xl bg-washi border border-cardBorder flex items-center justify-between text-left active:scale-98 transition-all">
+                  <div>
+                    <span class="text-[11px] font-bold text-vermilion block">${it.jp}</span>
+                    <span class="font-jp text-lg font-bold text-indigoJp">${it.ex}</span>
+                    <span class="text-xs text-muted ml-2">${it.m}</span>
+                  </div>
+                  <span class="w-9 h-9 rounded-full bg-white border border-cardBorder flex items-center justify-center text-indigoJp shrink-0">🔊</span>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+        `).join('');
+      } else if (meta.day === 7) {
+        contentArea.innerHTML = `
+          <div class="bg-sage/10 border border-sage/30 rounded-2xl p-4 text-center space-y-2">
+            <div class="text-2xl">🎓</div>
+            <h3 class="text-sm font-bold text-sage">恭喜抵達 Day 7！正式進入 N5 第一課</h3>
+            <p class="text-xs text-ink/80">點擊下方任何日文例句都可以直接聽發音，兩人輪流套用公式自我介紹吧！</p>
+          </div>
+          ${N5_GRAMMAR.map(g => `
+            <div class="bg-white rounded-2xl p-4 border border-cardBorder shadow-sm space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="font-jp text-base font-black text-indigoJp">${g.pattern}</span>
+                <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-washi border border-cardBorder text-vermilion">${g.meaning}</span>
+              </div>
+              <p class="text-xs text-muted">${g.note}</p>
+              <div class="space-y-2 pt-1">
+                ${g.examples.map(ex => `
+                  <button onclick="speakJP('${ex.jp}', this)" class="w-full p-3 rounded-xl bg-washi border border-cardBorder flex items-center justify-between gap-2 text-left active:scale-98 transition-all">
+                    <div>
+                      <div class="font-jp text-sm font-bold text-indigoJp">${ex.jp}</div>
+                      <div class="text-xs text-muted mt-0.5">${ex.m}</div>
+                    </div>
+                    <span class="w-9 h-9 rounded-full bg-white border border-cardBorder flex items-center justify-center text-indigoJp shrink-0">🔊</span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 6. YESTERDAY'S 5-MINUTE BLIND QUICK TEST MODAL
+    // =========================================================================
+    function shuffle(arr) {
+      const a = [...arr];
+      for (let i = a.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [a[i], a[j]] = [a[j], a[i]];
+      }
+      return a;
+    }
+
+    function openQuickTest(day) {
+      let pool = [];
+      if (day === 2) pool = HIRAGANA.filter(k => k.day === 1);
+      else if (day === 3) pool = HIRAGANA.filter(k => k.day === 2);
+      else if (day === 4) pool = KATAKANA.filter(k => k.day === 3);
+      else if (day === 5) pool = KATAKANA.filter(k => k.day === 4);
+      else if (day === 6) {
+        const twinChars = ['シ', 'ツ', 'ソ', 'ン', 'ワ', 'ウ', 'フ', 'ラ', 'ア', 'マ', 'ク', 'タ'];
+        pool = KATAKANA.filter(k => twinChars.includes(k.c));
+      } else {
+        pool = shuffle(ALL_KANA).slice(0, 15);
+      }
+
+      qtQueue = shuffle(pool);
+      qtIndex = 0;
+      qtRevealed = false;
+      qtPassCount = 0;
+      qtWeakCount = 0;
+
+      document.getElementById('quick-test-modal').classList.remove('hidden');
+      renderQuickTestBody();
+    }
+
+    function closeQuickTest() {
+      document.getElementById('quick-test-modal').classList.add('hidden');
+    }
+
+    function revealQuickTestCard() {
+      qtRevealed = true;
+      const item = qtQueue[qtIndex];
+      speakJP(item.c);
+      renderQuickTestBody();
+    }
+
+    function markQuickTest(passed) {
+      const item = qtQueue[qtIndex];
+      if (passed) {
+        qtPassCount++;
+      } else {
+        qtWeakCount++;
+        if (!state.weakKana.includes(item.c)) {
+          state.weakKana.push(item.c);
+          saveState();
+          updateWeakCountBadge();
+        }
+      }
+      qtIndex++;
+      qtRevealed = false;
+      renderQuickTestBody();
+    }
+
+    function renderQuickTestBody() {
+      const body = document.getElementById('qt-body');
+      const title = document.getElementById('qt-title');
+
+      if (qtIndex >= qtQueue.length) {
+        title.textContent = '快測完成！';
+        body.innerHTML = `
+          <div class="bg-white rounded-2xl p-6 border border-cardBorder text-center space-y-4">
+            <div class="text-4xl">🎉</div>
+            <div class="text-base font-bold text-indigoJp">5 分鐘盲測大功告成！</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-sage/10 text-sage">
+                <div class="text-xs font-bold">1秒秒答</div>
+                <div class="text-2xl font-black">${qtPassCount}</div>
+              </div>
+              <div class="p-3 rounded-xl bg-vermilion/10 text-vermilion">
+                <div class="text-xs font-bold">收進不熟字</div>
+                <div class="text-2xl font-black">${qtWeakCount}</div>
+              </div>
+            </div>
+            <button onclick="closeQuickTest()" class="w-full py-3 rounded-xl bg-indigoJp text-white font-bold text-sm">開始今天的新進度 →</button>
+          </div>
+        `;
+        return;
+      }
+
+      const item = qtQueue[qtIndex];
+      title.textContent = `第 ${qtIndex + 1} / ${qtQueue.length} 題（先唸出來再翻牌）`;
+
+      body.innerHTML = `
+        <div class="bg-white rounded-2xl p-6 border border-cardBorder text-center space-y-4">
+          <div class="font-jp text-7xl font-black text-indigoJp py-4">${item.c}</div>
+          ${!qtRevealed ? `
+            <button onclick="revealQuickTestCard()" class="w-full py-3.5 rounded-xl bg-indigoJp text-white font-bold text-sm active:scale-95 transition-transform">
+              🔊 翻牌看解答＋聽發音
+            </button>
+          ` : `
+            <div class="space-y-3 animate-fade-in">
+              <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-washi border border-cardBorder">
+                <span class="text-xl font-black text-vermilion">${item.r}</span>
+                <button onclick="speakJP('${item.c}', this)" class="text-xs font-bold text-indigoJp px-2 py-0.5 rounded-full bg-white border border-cardBorder">🔊 再聽</button>
+              </div>
+              <p class="text-xs text-muted">${item.tip}</p>
+              <div class="grid grid-cols-2 gap-2.5 pt-2">
+                <button onclick="markQuickTest(false)" class="py-3 rounded-xl bg-vermilion/10 text-vermilion border border-vermilion/30 font-bold text-xs active:scale-95 transition-transform">
+                  😅 卡住了 (收不熟字)
+                </button>
+                <button onclick="markQuickTest(true)" class="py-3 rounded-xl bg-sage text-white font-bold text-xs active:scale-95 transition-transform">
+                  ⚡ 1秒秒答 (跳過)
+                </button>
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 7. TAB 2: KATAKANA SPECIAL TRAINING (TWINS / HELL QUIZ / 30 LOANWORDS)
+    // =========================================================================
+    function switchKataSub(sub) {
+      kataSub = sub;
+      document.querySelectorAll('.ksub-btn').forEach(b => {
+        b.className = 'ksub-btn py-2 rounded-xl text-xs font-bold text-muted';
+      });
+      document.getElementById(`ksub-${sub}`).className = 'ksub-btn py-2 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm';
+      if (sub === 'hell' && !hellQuestion) nextHellQuestion();
+      renderKatakanaTab();
+    }
+
+    function nextHellQuestion() {
+      hellLocked = false;
+      const group = KATA_TWINS_GROUPS[Math.floor(Math.random() * KATA_TWINS_GROUPS.length)];
+      const targetChar = group.chars[Math.floor(Math.random() * group.chars.length)];
+      const target = KATAKANA.find(k => k.c === targetChar);
+      const options = shuffle(group.chars.map(c => KATAKANA.find(k => k.c === c)));
+      hellQuestion = { group, target, options, selected: null };
+      renderKatakanaTab();
+      setTimeout(() => speakJP(target.c), 120);
+    }
+
+    function answerHell(chosenChar) {
+      if (hellLocked) return;
+      hellLocked = true;
+      hellQuestion.selected = chosenChar;
+      if (chosenChar === hellQuestion.target.c) {
+        hellStreak++;
+        if (hellStreak > state.bestHellStreak) {
+          state.bestHellStreak = hellStreak;
+          saveState();
+        }
+      } else {
+        hellStreak = 0;
+        if (!state.weakKana.includes(hellQuestion.target.c)) {
+          state.weakKana.push(hellQuestion.target.c);
+          saveState();
+          updateWeakCountBadge();
+        }
+      }
+      renderKatakanaTab();
+    }
+
+    function setLoanCat(cat) {
+      loanCat = cat;
+      renderKatakanaTab();
+    }
+
+    function toggleHideLoan() {
+      hideLoanMeaning = !hideLoanMeaning;
+      revealedLoans.clear();
+      renderKatakanaTab();
+    }
+
+    function revealLoan(idx) {
+      if (!hideLoanMeaning) return;
+      if (revealedLoans.has(idx)) revealedLoans.delete(idx);
+      else revealedLoans.add(idx);
+      renderKatakanaTab();
+    }
+
+    function renderKatakanaTab() {
+      const stage = document.getElementById('katakana-stage');
+
+      if (kataSub === 'twins') {
+        stage.innerHTML = KATA_TWINS_GROUPS.map(g => `
+          <div class="bg-white rounded-2xl p-4 border border-cardBorder shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-vermilion">${g.title}</h3>
+            <div class="grid grid-cols-${g.chars.length} gap-2">
+              ${g.chars.map(c => {
+                const k = KATAKANA.find(x => x.c === c);
+                return `
+                  <button onclick="speakJP('${k.c}', this)" class="py-3 rounded-xl bg-washi border border-cardBorder flex flex-col items-center justify-center active:scale-95 transition-all">
+                    <span class="font-jp text-3xl font-black text-indigoJp">${k.c}</span>
+                    <span class="text-xs font-bold text-vermilion mt-0.5">${k.r}</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+            <p class="text-xs font-bold text-indigoJp">${g.desc}</p>
+            <ul class="text-xs text-ink/85 space-y-1 list-disc pl-4">
+              ${g.rules.map(r => `<li>${r}</li>`).join('')}
+            </ul>
+          </div>
+        `).join('');
+        return;
+      }
+
+      if (kataSub === 'hell') {
+        if (!hellQuestion) { nextHellQuestion(); return; }
+        const q = hellQuestion;
+        stage.innerHTML = `
+          <div class="bg-white rounded-3xl p-5 border border-cardBorder shadow-sm space-y-5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold px-3 py-1 rounded-full bg-vermilion/10 text-vermilion">${q.group.title}</span>
+              <span class="text-xs font-bold text-muted">連勝 <strong class="text-sage text-sm">${hellStreak}</strong> (最高 ${state.bestHellStreak})</span>
+            </div>
+
+            <div class="text-center py-3">
+              <button onclick="speakJP('${q.target.c}', this)" class="w-24 h-24 rounded-full bg-vermilion text-white shadow-md mx-auto flex flex-col items-center justify-center gap-1 active:scale-95 transition-all">
+                <span class="text-3xl">🔊</span>
+                <span class="text-[11px] font-bold">聽音辨字</span>
+              </button>
+              <p class="text-xs text-muted mt-3">選出剛剛聽到的片假名（答錯會收進不熟字）</p>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              ${q.options.map(opt => {
+                let cls = 'bg-washi border-cardBorder text-indigoJp';
+                if (hellLocked) {
+                  if (opt.c === q.target.c) cls = 'bg-sage text-white border-sage';
+                  else if (opt.c === q.selected) cls = 'bg-vermilion text-white border-vermilion';
+                  else cls = 'bg-washi/50 border-cardBorder text-muted opacity-50';
+                }
+                return `
+                  <button onclick="answerHell('${opt.c}')" ${hellLocked ? 'disabled' : ''} class="py-5 rounded-2xl border-2 font-jp text-4xl font-black transition-all active:scale-95 ${cls}">
+                    ${opt.c}
+                    ${hellLocked ? `<span class="block text-xs font-sans mt-1">${opt.r}</span>` : ''}
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            ${hellLocked ? `
+              <div class="space-y-3 animate-fade-in">
+                <div class="p-3 rounded-xl text-xs text-center ${q.selected === q.target.c ? 'bg-sage/10 text-sage' : 'bg-vermilion/10 text-vermilion'}">
+                  <strong>${q.selected === q.target.c ? '🔥 太神啦！答對！' : `💀 陷阱中招！正確是 ${q.target.c} (${q.target.r})`}</strong>
+                  <div class="text-ink/80 mt-1">${q.target.tip}</div>
+                </div>
+                <button onclick="nextHellQuestion()" class="w-full py-3.5 rounded-2xl bg-indigoJp text-white font-bold text-sm active:scale-95 transition-transform">
+                  下一題 →
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        `;
+        return;
+      }
+
+      // Loanwords 30
+      const filtered = loanCat === 'all' ? LOANWORDS : LOANWORDS.filter(l => l.cat === loanCat);
+      stage.innerHTML = `
+        <div class="bg-white rounded-2xl p-3.5 border border-cardBorder shadow-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <div class="flex gap-1.5">
+              ${[
+                { id: 'all', label: '全部(30)' },
+                { id: 'food', label: '飲食' },
+                { id: 'life', label: '科技生活' },
+                { id: 'travel', label: '旅遊' }
+              ].map(c => `
+                <button onclick="setLoanCat('${c.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold ${loanCat === c.id ? 'bg-indigoJp text-white' : 'bg-washi text-muted border border-cardBorder'}">${c.label}</button>
+              `).join('')}
+            </div>
+            <button onclick="toggleHideLoan()" class="text-xs font-bold px-2.5 py-1 rounded-full border ${hideLoanMeaning ? 'bg-vermilion text-white border-vermilion' : 'bg-washi text-indigoJp border-cardBorder'}">
+              ${hideLoanMeaning ? '🙈 遮罩中' : '👀 遮中文'}
+            </button>
+          </div>
+        </div>
+        <div class="space-y-2.5">
+          ${filtered.map((item, idx) => {
+            const isHidden = hideLoanMeaning && !revealedLoans.has(idx);
+            return `
+              <div class="bg-white rounded-2xl p-3.5 border border-cardBorder shadow-sm flex items-center justify-between gap-3">
+                <div class="flex-1 min-w-0" onclick="revealLoan(${idx})">
+                  <div class="font-jp text-xl font-black text-indigoJp">${item.w}</div>
+                  <div class="text-[11px] text-muted">${item.r}</div>
+                  <div class="mt-1">
+                    ${isHidden
+                      ? `<span class="inline-block px-2.5 py-0.5 rounded-md bg-washi border border-dashed border-cardBorder text-xs text-muted">點擊偷看中文 👀</span>`
+                      : `<span class="text-sm font-bold text-sage">${item.m}</span>`
+                    }
+                  </div>
+                </div>
+                <button onclick="speakJP('${item.w}', this)" class="w-11 h-11 rounded-xl bg-indigoJp/5 border border-indigoJp/15 text-indigoJp flex items-center justify-center shrink-0 active:scale-90 transition-all">
+                  🔊
+                </button>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 8. TAB 3: 2P PK BATTLE (BUZZER & TURN-BASED)
+    // =========================================================================
+    function switchPkMode(mode) {
+      pkMode = mode;
+      document.querySelectorAll('.pkmode-btn').forEach(b => {
+        b.className = 'pkmode-btn py-2.5 rounded-xl text-xs font-bold text-muted';
+      });
+      document.getElementById(`pkmode-${mode}`).className = 'pkmode-btn py-2.5 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm';
+      renderPkTab();
+    }
+
+    function setPkPool(pool) {
+      pkPool = pool;
+      buzzerState.card = null;
+      turnsState.active = false;
+      turnsState.finished = false;
+      renderPkTab();
+    }
+
+    function drawBuzzerCard() {
+      let item = null;
+      if (pkPool === 'hira') {
+        const k = HIRAGANA[Math.floor(Math.random() * HIRAGANA.length)];
+        item = { prompt: k.c, audio: k.c, ans: k.r, sub: k.tip };
+      } else if (pkPool === 'kata') {
+        const k = KATAKANA[Math.floor(Math.random() * KATAKANA.length)];
+        item = { prompt: k.c, audio: k.c, ans: k.r, sub: k.tip };
+      } else if (pkPool === 'loan') {
+        const l = LOANWORDS[Math.floor(Math.random() * LOANWORDS.length)];
+        item = { prompt: l.w, audio: l.w, ans: l.m, sub: l.r };
+      } else {
+        const k = ALL_KANA[Math.floor(Math.random() * ALL_KANA.length)];
+        item = { prompt: k.c, audio: k.c, ans: k.r, sub: k.tip };
+      }
+      buzzerState.card = item;
+      buzzerState.revealed = false;
+      renderPkTab();
+    }
+
+    function scoreBuzzer(player) {
+      if (player === 1) buzzerState.p1++;
+      else buzzerState.p2++;
+      drawBuzzerCard();
+    }
+
+    function resetBuzzer() {
+      buzzerState.p1 = 0;
+      buzzerState.p2 = 0;
+      drawBuzzerCard();
+    }
+
+    function startTurnsBattle() {
+      const p1In = document.getElementById('pk-p1-name');
+      const p2In = document.getElementById('pk-p2-name');
+      if (p1In && p1In.value.trim()) state.p1Name = p1In.value.trim();
+      if (p2In && p2In.value.trim()) state.p2Name = p2In.value.trim();
+      saveState();
+
+      const qs = [];
+      for (let i = 0; i < 10; i++) {
+        if (pkPool === 'loan') {
+          const t = LOANWORDS[Math.floor(Math.random() * LOANWORDS.length)];
+          const dist = shuffle(LOANWORDS.filter(x => x.w !== t.w)).slice(0, 3);
+          qs.push({
+            prompt: t.w, audio: t.w, ans: t.m.split(' (')[0],
+            opts: shuffle([t.m.split(' (')[0], ...dist.map(d => d.m.split(' (')[0])])
+          });
+        } else {
+          const src = pkPool === 'hira' ? HIRAGANA : (pkPool === 'kata' ? KATAKANA : ALL_KANA);
+          const t = src[Math.floor(Math.random() * src.length)];
+          const dist = shuffle(src.filter(x => x.r !== t.r)).slice(0, 3);
+          qs.push({
+            prompt: t.c, audio: t.c, ans: t.r,
+            opts: shuffle([t.r, ...dist.map(d => d.r)])
+          });
+        }
+      }
+
+      turnsState = { active: true, finished: false, p1: 0, p2: 0, turn: 0, questions: qs, selected: null, locked: false };
+      renderPkTab();
+    }
+
+    function answerTurn(opt) {
+      if (turnsState.locked) return;
+      turnsState.locked = true;
+      turnsState.selected = opt;
+      const q = turnsState.questions[turnsState.turn];
+      if (opt === q.ans) {
+        if (turnsState.turn % 2 === 0) turnsState.p1++;
+        else turnsState.p2++;
+      }
+      renderPkTab();
+    }
+
+    function nextTurn() {
+      turnsState.turn++;
+      turnsState.locked = false;
+      turnsState.selected = null;
+      if (turnsState.turn >= 10) {
+        turnsState.active = false;
+        turnsState.finished = true;
+      }
+      renderPkTab();
+    }
+
+    function renderPkTab() {
+      const stage = document.getElementById('pk-stage');
+      const poolBar = `
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          ${[
+            { id: 'kata', label: '片假名(推薦)' },
+            { id: 'loan', label: '外來語30字' },
+            { id: 'hira', label: '平假名' },
+            { id: 'mix', label: '全92音混合' }
+          ].map(p => `
+            <button onclick="setPkPool('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap ${pkPool === p.id ? 'bg-vermilion text-white shadow-sm' : 'bg-white text-muted border border-cardBorder'}">${p.label}</button>
+          `).join('')}
+        </div>
+      `;
+
+      if (pkMode === 'buzzer') {
+        if (!buzzerState.card) { drawBuzzerCard(); return; }
+        const c = buzzerState.card;
+        stage.innerHTML = `
+          ${poolBar}
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white rounded-2xl p-3 border border-indigoJp/30 text-center">
+              <div class="text-xs font-bold text-indigoJp">${state.p1Name}</div>
+              <div class="text-3xl font-black text-indigoJp">${buzzerState.p1}</div>
+            </div>
+            <div class="bg-white rounded-2xl p-3 border border-vermilion/30 text-center">
+              <div class="text-xs font-bold text-vermilion">${state.p2Name}</div>
+              <div class="text-3xl font-black text-vermilion">${buzzerState.p2}</div>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-3xl p-6 border border-cardBorder shadow-sm text-center space-y-4">
+            <p class="text-xs text-muted">看誰先大聲唸出來！</p>
+            <div class="font-jp ${c.prompt.length > 3 ? 'text-4xl' : 'text-7xl'} font-black text-indigoJp py-3">${c.prompt}</div>
+
+            <div class="flex justify-center gap-2">
+              <button onclick="speakJP('${c.audio}', this)" class="px-4 py-2 rounded-full bg-washi border border-cardBorder text-xs font-bold text-indigoJp active:scale-95 transition-all">🔊 播發音</button>
+              <button onclick="buzzerState.revealed = !buzzerState.revealed; renderPkTab();" class="px-4 py-2 rounded-full bg-indigoJp/10 text-xs font-bold text-indigoJp">
+                ${buzzerState.revealed ? '隱藏解答' : '👀 看解答'}
+              </button>
+            </div>
+
+            ${buzzerState.revealed ? `
+              <div class="p-3 rounded-xl bg-washi border border-cardBorder animate-fade-in">
+                <div class="text-lg font-black text-vermilion">${c.ans}</div>
+                <div class="text-xs text-muted mt-0.5">${c.sub}</div>
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-2 gap-2.5 pt-2">
+              <button onclick="scoreBuzzer(1)" class="py-3.5 rounded-xl bg-indigoJp text-white font-bold text-sm active:scale-95 transition-transform">+1 ${state.p1Name}</button>
+              <button onclick="scoreBuzzer(2)" class="py-3.5 rounded-xl bg-vermilion text-white font-bold text-sm active:scale-95 transition-transform">+1 ${state.p2Name}</button>
+            </div>
+            <button onclick="resetBuzzer()" class="text-xs text-muted underline">重設比分</button>
+          </div>
+        `;
+        return;
+      }
+
+      // Turn-based 4-choice
+      if (!turnsState.active && !turnsState.finished) {
+        stage.innerHTML = `
+          ${poolBar}
+          <div class="bg-white rounded-3xl p-5 border border-cardBorder shadow-sm space-y-4">
+            <div class="text-center">
+              <div class="text-3xl mb-1">⚔️</div>
+              <h3 class="text-base font-bold text-indigoJp">雙人輪流四選一（共10題）</h3>
+              <p class="text-xs text-muted mt-0.5">每人輪流答 5 題，手機傳來傳去超刺激！</p>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <input id="pk-p1-name" value="${state.p1Name}" class="px-3 py-2.5 rounded-xl bg-washi border border-cardBorder text-sm font-bold text-indigoJp" placeholder="戰友 A" />
+              <input id="pk-p2-name" value="${state.p2Name}" class="px-3 py-2.5 rounded-xl bg-washi border border-cardBorder text-sm font-bold text-vermilion" placeholder="戰友 B" />
+            </div>
+            <button onclick="startTurnsBattle()" class="w-full py-3.5 rounded-2xl bg-indigoJp text-white font-bold text-sm active:scale-95 transition-transform">開始對戰！</button>
+          </div>
+        `;
+        return;
+      }
+
+      if (turnsState.finished) {
+        const win = turnsState.p1 > turnsState.p2 ? `🏆 ${state.p1Name} 獲勝！` : (turnsState.p2 > turnsState.p1 ? `🏆 ${state.p2Name} 獲勝！` : '🤝 勢均力敵平手！');
+        stage.innerHTML = `
+          <div class="bg-white rounded-3xl p-6 border border-cardBorder shadow-sm text-center space-y-4">
+            <div class="text-5xl">🎉</div>
+            <h3 class="text-xl font-black text-indigoJp">${win}</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="p-3 rounded-xl bg-indigoJp/10 text-indigoJp font-bold">${state.p1Name}: ${turnsState.p1}/5</div>
+              <div class="p-3 rounded-xl bg-vermilion/10 text-vermilion font-bold">${state.p2Name}: ${turnsState.p2}/5</div>
+            </div>
+            <button onclick="startTurnsBattle()" class="w-full py-3.5 rounded-2xl bg-indigoJp text-white font-bold text-sm">再來一局！</button>
+          </div>
+        `;
+        return;
+      }
+
+      const q = turnsState.questions[turnsState.turn];
+      const isP1 = turnsState.turn % 2 === 0;
+      stage.innerHTML = `
+        <div class="grid grid-cols-2 gap-2">
+          <div class="p-3 rounded-2xl border-2 ${isP1 ? 'bg-indigoJp text-white border-indigoJp' : 'bg-white text-muted border-cardBorder'} flex justify-between font-bold text-sm">
+            <span>${state.p1Name}</span><span>${turnsState.p1}</span>
+          </div>
+          <div class="p-3 rounded-2xl border-2 ${!isP1 ? 'bg-vermilion text-white border-vermilion' : 'bg-white text-muted border-cardBorder'} flex justify-between font-bold text-sm">
+            <span>${state.p2Name}</span><span>${turnsState.p2}</span>
+          </div>
+        </div>
+        <div class="bg-white rounded-3xl p-5 border border-cardBorder shadow-sm space-y-4 text-center">
+          <div class="flex justify-between text-xs font-bold text-muted">
+            <span class="${isP1 ? 'text-indigoJp' : 'text-vermilion'}">輪到：${isP1 ? state.p1Name : state.p2Name}</span>
+            <span>第 ${turnsState.turn + 1}/10 題</span>
+          </div>
+          <div class="font-jp ${q.prompt.length > 3 ? 'text-3xl' : 'text-6xl'} font-black text-indigoJp py-2">${q.prompt}</div>
+          <button onclick="speakJP('${q.audio}', this)" class="px-4 py-1.5 rounded-full bg-washi border border-cardBorder text-xs font-bold text-indigoJp">🔊 聽發音提示</button>
+          <div class="grid grid-cols-2 gap-2.5">
+            ${q.opts.map(opt => {
+              let cls = 'bg-washi border-cardBorder text-indigoJp';
+              if (turnsState.locked) {
+                if (opt === q.ans) cls = 'bg-sage text-white border-sage';
+                else if (opt === turnsState.selected) cls = 'bg-vermilion text-white border-vermilion';
+                else cls = 'bg-washi/50 border-cardBorder text-muted opacity-50';
+              }
+              return `<button onclick="answerTurn('${opt}')" ${turnsState.locked ? 'disabled' : ''} class="py-3.5 px-2 rounded-xl border-2 text-sm font-bold ${cls}">${opt}</button>`;
+            }).join('')}
+          </div>
+          ${turnsState.locked ? `<button onclick="nextTurn()" class="w-full py-3.5 rounded-xl bg-indigoJp text-white font-bold text-sm">${turnsState.turn === 9 ? '查看戰績 🏆' : '換下一位 →'}</button>` : ''}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. TAB 4: FULL CHART & WEAK KANA CAMP
+    // =========================================================================
+    function switchChartSub(sub) {
+      chartSub = sub;
+      document.querySelectorAll('.csub-btn').forEach(b => {
+        b.className = 'csub-btn py-2 rounded-xl text-xs font-bold text-muted';
+      });
+      document.getElementById(`csub-${sub}`).className = 'csub-btn py-2 rounded-xl text-xs font-bold bg-indigoJp text-white shadow-sm';
+      renderChartTab();
+    }
+
+    function tapChartKana(char, btn) {
+      selectedChartKana = ALL_KANA.find(k => k.c === char);
+      speakJP(char, btn);
+      renderChartTab();
+    }
+
+    function renderChartTab() {
+      const stage = document.getElementById('chart-stage');
+
+      if (chartSub === 'weak') {
+        if (state.weakKana.length === 0) {
+          stage.innerHTML = `
+            <div class="bg-white rounded-2xl p-8 border border-cardBorder text-center space-y-2">
+              <div class="text-4xl">🌿</div>
+              <div class="text-sm font-bold text-indigoJp">目前沒有不熟字！</div>
+              <p class="text-xs text-muted">在課程或快測中標記「不熟」的字會自動集中在這裡特訓。</p>
+            </div>
+          `;
+          return;
+        }
+        stage.innerHTML = state.weakKana.map(c => {
+          const k = ALL_KANA.find(x => x.c === c);
+          if (!k) return '';
+          return `
+            <div class="bg-white rounded-2xl p-3.5 border border-vermilion/30 shadow-sm flex items-center gap-3">
+              <button onclick="speakJP('${k.c}', this)" class="w-14 h-14 rounded-xl bg-vermilion/10 text-vermilion font-jp text-3xl font-black flex items-center justify-center shrink-0 active:scale-95 transition-all">
+                ${k.c}
+              </button>
+              <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                  <span class="text-sm font-black text-indigoJp">${k.r}</span>
+                  <button onclick="toggleWeak('${k.c}')" class="text-xs font-bold px-2.5 py-1 rounded-full bg-sage/10 text-sage">✓ 已經熟了</button>
+                </div>
+                <p class="text-xs text-muted mt-1">${k.tip}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+        return;
+      }
+
+      const list = chartSub === 'hira' ? HIRAGANA : KATAKANA;
+      const detailHtml = selectedChartKana ? `
+        <div class="bg-white rounded-2xl p-3.5 border border-indigoJp/30 shadow-sm flex items-center justify-between gap-3 animate-fade-in">
+          <div class="flex items-center gap-3">
+            <button onclick="speakJP('${selectedChartKana.c}', this)" class="w-12 h-12 rounded-xl bg-indigoJp text-white font-jp text-2xl font-black flex items-center justify-center shrink-0">
+              ${selectedChartKana.c}
+            </button>
+            <div>
+              <div class="text-sm font-black text-indigoJp">${selectedChartKana.r} <span class="text-xs font-normal text-muted">(點擊任一格發音)</span></div>
+              <div class="text-xs text-ink/85">${selectedChartKana.tip}</div>
+            </div>
+          </div>
+          <button onclick="toggleWeak('${selectedChartKana.c}')" class="px-2.5 py-1.5 rounded-xl text-xs font-bold shrink-0 ${state.weakKana.includes(selectedChartKana.c) ? 'bg-vermilion text-white' : 'bg-washi border border-cardBorder text-muted'}">
+            ${state.weakKana.includes(selectedChartKana.c) ? '📌' : '+不熟'}
+          </button>
+        </div>
+      ` : `<p class="text-xs text-center text-muted">點擊下方任一假名即可聽發音並查看記憶口訣</p>`;
+
+      stage.innerHTML = `
+        ${detailHtml}
+        <div class="grid grid-cols-5 gap-2">
+          ${list.map(k => {
+            const isWeak = state.weakKana.includes(k.c);
+            return `
+              <button onclick="tapChartKana('${k.c}', this)" class="py-3 rounded-xl bg-white border ${isWeak ? 'border-vermilion bg-vermilion/5' : 'border-cardBorder'} shadow-sm flex flex-col items-center justify-center active:scale-95 transition-all">
+                <span class="font-jp text-2xl font-bold text-indigoJp leading-none">${k.c}</span>
+                <span class="text-[10px] font-bold text-muted mt-1">${k.r}</span>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 10. 30-MIN TIMER & DAILY CHECK-IN MODAL
+    // =========================================================================
+    function formatTime(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateTimerUI() {
+      const str = formatTime(timerSeconds);
+      document.getElementById('header-timer-text').textContent = str;
+      document.getElementById('modal-timer-display').textContent = str;
+      document.getElementById('header-timer-dot').className = `w-2 h-2 rounded-full ${isTimerRunning ? 'bg-vermilion animate-pulse' : 'bg-sage'}`;
+      const btn = document.getElementById('modal-timer-start');
+      btn.textContent = isTimerRunning ? '暫停計時' : '開始計時';
+      btn.className = `flex-1 py-3 rounded-xl text-white font-bold text-sm active:scale-95 transition-transform ${isTimerRunning ? 'bg-vermilion' : 'bg-indigoJp'}`;
+    }
+
+    function setTimerPreset(mins) {
+      pauseTimer();
+      timerPreset = mins;
+      timerSeconds = mins * 60;
+      updateTimerUI();
+    }
+
+    function toggleTimer() {
+      if (isTimerRunning) pauseTimer();
+      else startTimer();
+    }
+
+    function startTimer() {
+      if (timerSeconds <= 0) timerSeconds = timerPreset * 60;
+      isTimerRunning = true;
+      updateTimerUI();
+      timerInterval = setInterval(() => {
+        if (timerSeconds > 0) {
+          timerSeconds--;
+          updateTimerUI();
+        } else {
+          pauseTimer();
+          showToast('時間到！快按下今日打卡吧！', '🎉');
+        }
+      }, 1000);
+    }
+
+    function pauseTimer() {
+      isTimerRunning = false;
+      clearInterval(timerInterval);
+      updateTimerUI();
+    }
+
+    function resetTimer() {
+      pauseTimer();
+      timerSeconds = timerPreset * 60;
+      updateTimerUI();
+    }
+
+    function openTimerModal() {
+      document.getElementById('timer-modal').classList.remove('hidden');
+      updateCheckInUI();
+    }
+
+    function closeTimerModal() {
+      document.getElementById('timer-modal').classList.add('hidden');
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function updateCheckInUI() {
+      const today = getTodayStr();
+      const done = state.checkInDates.includes(today);
+      document.getElementById('header-streak-badge').textContent = `${state.checkInDates.length}天`;
+      document.getElementById('modal-streak-num').textContent = state.checkInDates.length;
+      document.getElementById('modal-checkin-status').textContent = done ? `今日 (${today}) 已打卡完成！` : '今天還沒打卡喔，加油！';
+      const btn = document.getElementById('modal-checkin-btn');
+      if (done) {
+        btn.className = 'w-full py-3 rounded-xl bg-sage/15 text-sage border border-sage/30 font-bold text-sm';
+        btn.textContent = '✅ 今日已完成 30 分鐘打卡';
+      } else {
+        btn.className = 'w-full py-3 rounded-xl bg-sage text-white font-bold text-sm active:scale-95 transition-transform';
+        btn.textContent = '🎉 完成今日 30 分鐘打卡';
+      }
+    }
+
+    function handleCheckIn() {
+      const today = getTodayStr();
+      if (state.checkInDates.includes(today)) {
+        showToast('今天已經打過卡囉！', '🌿');
+        return;
+      }
+      state.checkInDates.push(today);
+      saveState();
+      updateCheckInUI();
+      showToast('打卡成功！繼續保持每天 30 分鐘！', '🎉');
+    }
+
+    // =========================================================================
+    // 11. INITIALIZATION
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadState();
+      renderAudioModeButtons();
+      renderDaySelector();
+      updateWeakCountBadge();
+      updateTimerUI();
+      updateCheckInUI();
+      renderCourseTab();
+    });
+  </script>
+</body>
+</html>
